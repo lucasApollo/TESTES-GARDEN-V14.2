@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#28583a">
+  <title>Grow a Garden 2D — v14.2</title>
+  <link rel="stylesheet" href="style.css?v=14.2">
+  <link rel="stylesheet" href="menu.css?v=14.2">
+  <link rel="stylesheet" href="biomes.css?v=14.2">
+  <link rel="stylesheet" href="animations.css?v=14.2">
+  <link rel="stylesheet" href="theme-cute.css?v=14.2">
+</head>
+<body class="w-sun">
+  <header>
+    <h1>🌻 Grow a Garden</h1>
+    <div class="stats">
+      <span class="pill pill-coins" aria-label="Saldo de moedas">💰 <b id="coins">0</b></span>
+      <span class="pill pill-level" aria-label="Nível e experiência">⭐ Nv <b id="lvl">1</b> <span class="xpbar"><i id="xpfill"></i></span> <small id="xptxt"></small></span>
+      <span class="pill pill-weather" id="weather" aria-label="Clima atual">☀️ Sol</span>
+      <span class="pill pill-market hidden" id="marketPill" aria-live="polite"></span>
+      <span class="pill pill-timer" id="nextTimerPill" aria-live="polite" aria-label="Contagem regressiva para o próximo evento">⏳ Próximo evento em 04:00</span>
+      <span class="pill hidden" id="roomMode">🤝 Fazenda cooperativa: saldo, sementes e colheitas compartilhados</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="farm-wrap">
+      <div id="fx"></div>
+      <div class="hud" aria-hidden="true">
+        <div id="comboBox" class="combo">Combo: 0</div>
+        <div class="fz">🔥 Frenesi <span class="xpbar"><i id="fzfill"></i></span> <small id="fztxt">0/100</small></div>
+      </div>
+      <div id="seedBar" class="seedbar"></div>
+      <div id="gameArea"></div>
+      <button id="randomEvent" class="random-event hidden" type="button"></button>
+      <div id="petBuddy" class="pet-buddy hidden" aria-label="Pets equipados"></div>
+      <div class="actions">
+        <button data-a="harvestAll" class="harvest-all-button">🧺 Pegar tudo</button>
+        <button data-a="sellAll">🛒 Vender tudo</button>
+        <button data-a="expand" id="expandBtn">🌱 Expandir</button>
+        <button id="fsBtn">🖥️ Tela cheia</button>
+      </div>
+      <p class="hint farm-hint">Clique em um espaço vazio para plantar. Clique em uma planta madura para colher.</p>
+    </section>
+
+    <aside>
+      <details id="mainMenu" class="menu-drawer">
+        <summary>☰ Abrir menu</summary>
+        <nav class="tabs" aria-label="Menu do jogo">
+          <div class="menu-group">
+            <span class="menu-group-title">🌱 Fazenda</span>
+            <button data-a="tab" data-tab="shop" class="on">🛍️ Loja</button>
+            <button data-a="tab" data-tab="bag">🎒 Mochila</button>
+            <button data-a="tab" data-tab="market">🌦️ Eventos</button>
+          </div>
+          <div class="menu-group">
+            <span class="menu-group-title">🎯 Objetivos</span>
+            <button data-a="tab" data-tab="orders">📦 Encomendas</button>
+            <button data-a="tab" data-tab="missions">🧭 Missões</button>
+          </div>
+          <div class="menu-group">
+            <span class="menu-group-title">📚 Descobertas</span>
+            <button data-a="tab" data-tab="book">📖 Enciclopédia</button>
+            <button data-a="tab" data-tab="biomes">🗺️ Biomas</button>
+            <button data-a="tab" data-tab="lab">🧪 Laboratório</button>
+          </div>
+          <div class="menu-group">
+            <span class="menu-group-title">🚀 Progressão</span>
+            <button data-a="tab" data-tab="pets">🐾 Pets</button>
+            <button data-a="tab" data-tab="skills">🌳 Habilidades</button>
+            <button data-a="tab" data-tab="rebirth">♻️ Rebirth</button>
+            <button data-a="tab" data-tab="workshop">🛠️ Oficina</button>
+          </div>
+          <div class="menu-group">
+            <span class="menu-group-title">🌐 Comunidade</span>
+            <button data-a="tab" data-tab="mp">👥 Multiplayer</button>
+          </div>
+          <div class="menu-group">
+            <span class="menu-group-title">⚙️ Preferências</span>
+            <button data-a="tab" data-tab="cfg">⚙️ Configurações</button>
+          </div>
+        </nav>
+      </details>
+
+      <div class="card">
+        <div id="tab-shop" class="tab"></div>
+        <div id="tab-bag" class="tab hidden"></div>
+        <div id="tab-orders" class="tab hidden"></div>
+        <div id="tab-market" class="tab hidden"></div>
+        <div id="tab-book" class="tab hidden"></div>
+        <div id="tab-pets" class="tab hidden"></div>
+        <div id="tab-skills" class="tab hidden"></div>
+        <div id="tab-rebirth" class="tab hidden"></div>
+        <div id="tab-biomes" class="tab hidden"></div>
+        <div id="tab-workshop" class="tab hidden"></div>
+        <div id="tab-missions" class="tab hidden"></div>
+        <div id="tab-lab" class="tab hidden"></div>
+
+        <div id="tab-mp" class="tab hidden">
+          <h3>👥 Multiplayer cooperativo</h3>
+          <label for="nameInput">Seu nome (obrigatório para criar ou entrar)</label>
+          <input id="nameInput" type="text" minlength="2" maxlength="14" autocomplete="nickname" placeholder="Digite seu nome" required>
+          <div class="row"><button id="createBtn">🌱 Criar sala</button><button id="joinBtn">🔗 Entrar em sala</button></div>
+          <div id="joinArea" class="hidden row"><input id="codeInput" type="text" maxlength="4" placeholder="CÓDIGO" autocomplete="off"><button id="connectBtn">Conectar</button></div>
+          <div id="roomArea" class="hidden">Código da sala: <b id="roomCode" class="code"></b> <button id="copyBtn" class="small">Copiar</button></div>
+          <div id="status" class="status">Jogando sozinho</div>
+          <button id="leaveBtn" class="small danger hidden">Sair da sala</button>
+          <h3>👨‍🌾 Participantes</h3>
+          <ul id="players" class="players"></ul>
+          <div id="mpExtra"></div>
+          <div id="chat" class="chat"></div>
+          <div class="row"><input id="chatInput" type="text" maxlength="120" placeholder="Mensagem..."><button id="chatBtn" class="small">Enviar</button></div>
+          <p class="hint">Todos compartilham saldo, sementes, colheitas, melhorias e canteiro. O host mantém a sala aberta.</p>
+        </div>
+
+        <div id="tab-cfg" class="tab hidden">
+          <h3>⚙️ Configurações</h3>
+          <label><input type="checkbox" id="sfxChk" checked> 🔊 Efeitos sonoros</label><br>
+          <label><input type="checkbox" id="musicChk" checked> 🎵 Música de fundo (em loop)</label>
+          <div class="music-controls">
+            <label for="musicVol">Volume da música <b id="musicVolLabel">60%</b></label>
+            <input type="range" id="musicVol" min="0" max="100" step="5" value="60">
+            <small>A música começa após o primeiro clique ou toque, conforme as regras do navegador.</small>
+          </div>
+          <label><input type="checkbox" id="redChk"> ✨ Reduzir animações</label>
+          <div class="row">
+            <button class="small" id="exportBtn">📤 Exportar progresso</button>
+            <button class="small" id="importBtn">📥 Importar</button>
+            <input type="file" id="importFile" accept=".json" class="hidden">
+          </div>
+          <div id="stats"></div>
+          <button class="small" data-a="tutorial">📖 Reabrir tutorial completo</button>
+          <p class="hint">O salvamento da fazenda fica neste navegador. Você pode exportar uma cópia do progresso antes de atualizar o jogo.</p>
+          <button id="resetBtn" class="small danger">🗑️ Apagar progresso</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="vendorModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="vendorTitle">
+    <div class="modal-panel">
+      <button id="vendorClose" class="modal-close" aria-label="Fechar">✕</button>
+      <div id="vendorBody"></div>
+    </div>
+  </div>
+  <div id="tutorialModal" class="tutorial-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle">
+    <div class="tutorial-panel">
+      <div class="tutorial-top"><span>🌻 GUIA DO JARDINEIRO</span><button id="tutorialClose" aria-label="Fechar tutorial">✕</button></div>
+      <div class="tutorial-progress"><i id="tutorialProgress"></i></div>
+      <small id="tutorialStepLabel"></small>
+      <h2 id="tutorialTitle">Bem-vindo!</h2>
+      <div id="tutorialBody"></div>
+      <div class="tutorial-actions"><button id="tutorialSkip" class="small danger">Pular tutorial</button><span></span><button id="tutorialPrev" class="small">Voltar</button><button id="tutorialNext" class="primary small">Começar</button></div>
+    </div>
+  </div>
+  <div id="reveal" class="hidden"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <audio id="bgMusic" src="assets/audio/relaxed-scene.mp3" preload="metadata" loop></audio>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'"></script>
+  <script src="js/config.js?v=14.2"></script>
+  <script src="js/audio.js?v=14.2"></script>
+  <script src="js/core.js?v=14.2"></script>
+  <script src="js/systems.js?v=14.2"></script>
+</body>
+</html>
