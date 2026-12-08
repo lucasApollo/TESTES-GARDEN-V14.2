@@ -1,15 +1,15 @@
-// ===== Grow a Garden 2D v13.2 — economia e progressão =====
+// ===== Grow a Garden 2D v14.4 — progressão, cooperação e otimização =====
 // Os dados abaixo são adicionados ao save existente; nenhum progresso antigo é descartado.
 (() => {
   const EXTRA_DEFAULTS = {
-    pets: [], petEgg: null, equippedPet: null, equippedPets: [], hybridCatalog:[], fusionUsed:[], fusionDiscoveries:0, petLastActions:{}, eggRecords:{}, eventDiscoveries:[], petDiscoveries:[], fertilizers:{growth:0,mutation:0,harvest:0,irrigation:0},
+    pets: [], petEgg: null, equippedPet: null, equippedPets: [], petLastActions:{}, eggRecords:{}, eventDiscoveries:[], petDiscoveries:[], fertilizers:{growth:0,mutation:0,harvest:0,irrigation:0},
     skills: {alchemist:0, tycoon:0, botanist:0}, skillPoints: 0,
     unlockedBiomes: ["garden"], activeBiome: "garden",
     structures: [], structureItems: {irrigator:0, scarecrow:0, flower:0, fountain:0},
     jobs: [], missions: [], missionDay: "", weeklyMissions: [], missionWeek: "",
     achievements: {}, titles: [], activeTitle: "",
     lastDailySpin: "", roomSeconds: 0, roomRewardsClaimed: 0,
-    visitRequests: [], salesHistory: [], upgrades:{harvest:0,mutation:0,orders:0,experience:0,irrigation:0,market:0,growth:0,seedSaver:0,packLuck:0,seedBonus:0,fertilizerSaver:0,weatherBoost:0}, rebirthShards:0
+    visitRequests: [], salesHistory: [], purchaseHistory: [], upgrades:{harvest:0,mutation:0,orders:0,experience:0,irrigation:0,market:0,growth:0,seedSaver:0,packLuck:0,seedBonus:0,fertilizerSaver:0,weatherBoost:0}, rebirthShards:0
   };
   for (const [k,v] of Object.entries(EXTRA_DEFAULTS)) {
     if (S[k] === undefined || S[k] === null) S[k] = v === null ? null : (Array.isArray(v) ? [...v] : (typeof v === "object" ? {...v} : v));
@@ -62,19 +62,19 @@
   };
   const BIOMES = {
     garden:{name:"Horta Principal",emoji:"🌻",level:1,cost:0,desc:"Sua fazenda original, clima equilibrado e crescimento padrão."},
-    greenhouse:{name:"Estufa",emoji:"🏡",level:15,cost:20000,desc:"Ambiente protegido: chuva não acelera as plantas, mas reduz os efeitos ruins do clima."},
-    moon:{name:"Horta Lunar",emoji:"🌙",level:25,cost:100000,desc:"Solo cósmico e frutas lunares exclusivas."},
-    desert:{name:"Deserto Dourado",emoji:"🏜️",level:28,cost:160000,desc:"Areia quente, plantas resistentes e +5% no valor das vendas."},
-    ocean:{name:"Costa Oceânica",emoji:"🌊",level:32,cost:300000,desc:"Um jardim submerso com frutos marinhos e crescimento favorecido pela chuva."},
-    volcano:{name:"Vale Vulcânico",emoji:"🌋",level:38,cost:650000,desc:"Terreno vulcânico, colheitas valiosas e mutações de fogo."},
-    enchanted:{name:"Floresta Encantada",emoji:"🧚",level:40,cost:900000,desc:"Cogumelos mágicos, flores raras e maior chance de mutações especiais."},
-    winter:{name:"Vale Invernal",emoji:"❄️",level:45,cost:1500000,desc:"Neve permanente, frutos gelados e mutações congeladas mais frequentes."},
-    savanna:{name:"Savana Dourada",emoji:"🦒",level:36,cost:520000,desc:"Planícies ensolaradas, frutos selvagens e +3% de chance de colheita extra."},
-    crystal:{name:"Caverna de Cristal",emoji:"💎",level:43,cost:1800000,desc:"Cavernas brilhantes com frutos cristalinos e mais mutações douradas."},
-    candy:{name:"Reino dos Doces",emoji:"🍭",level:47,cost:3200000,desc:"Um bioma açucarado com frutas raras e +10% no valor das vendas."},
-    sky:{name:"Ilhas Celestes",emoji:"☁️",level:49,cost:5000000,desc:"Ilhas flutuantes, frutos de nuvem e +8% de experiência."},
-    jungle:{name:"Selva Ancestral",emoji:"🌴",level:49,cost:6500000,desc:"Uma floresta antiga com plantas resistentes e mais sementes de volta na colheita."},
-    marsh:{name:"Pântano Fantasma",emoji:"🪷",level:50,cost:8500000,desc:"Um pântano misterioso com cogumelos sombrios e mais mutações douradas."}
+    greenhouse:{name:"Estufa",emoji:"🏡",level:15,cost:25000,desc:"Ambiente protegido: chuva não acelera as plantas, mas reduz os efeitos ruins do clima."},
+    moon:{name:"Horta Lunar",emoji:"🌙",level:25,cost:150000,desc:"Solo cósmico e frutas lunares exclusivas."},
+    desert:{name:"Deserto Dourado",emoji:"🏜️",level:28,cost:230000,desc:"Areia quente, plantas resistentes e +5% no valor das vendas."},
+    ocean:{name:"Costa Oceânica",emoji:"🌊",level:32,cost:380000,desc:"Um jardim submerso com frutos marinhos e crescimento favorecido pela chuva."},
+    savanna:{name:"Savana Dourada",emoji:"🦒",level:36,cost:620000,desc:"Planícies ensolaradas, frutos selvagens e +3% de chance de colheita extra."},
+    volcano:{name:"Vale Vulcânico",emoji:"🌋",level:38,cost:850000,desc:"Terreno vulcânico, colheitas valiosas e mutações de fogo."},
+    enchanted:{name:"Floresta Encantada",emoji:"🧚",level:40,cost:1150000,desc:"Cogumelos mágicos, flores raras e maior chance de mutações especiais."},
+    crystal:{name:"Caverna de Cristal",emoji:"💎",level:43,cost:1600000,desc:"Cavernas brilhantes com frutos cristalinos e mais mutações douradas."},
+    winter:{name:"Vale Invernal",emoji:"❄️",level:45,cost:2100000,desc:"Neve permanente, frutos gelados e mutações congeladas mais frequentes."},
+    candy:{name:"Reino dos Doces",emoji:"🍭",level:47,cost:2900000,desc:"Um bioma açucarado com frutas raras e +10% no valor das vendas."},
+    sky:{name:"Ilhas Celestes",emoji:"☁️",level:49,cost:4000000,desc:"Ilhas flutuantes, frutos de nuvem e +8% de experiência."},
+    jungle:{name:"Selva Ancestral",emoji:"🌴",level:50,cost:5300000,desc:"Uma floresta antiga com plantas resistentes e mais sementes de volta na colheita."},
+    marsh:{name:"Pântano Fantasma",emoji:"🪷",level:52,cost:7000000,desc:"Um pântano misterioso com cogumelos sombrios e mais mutações douradas."}
   };
   function applyBiomeTheme(id=S.activeBiome){const ids=Object.keys(BIOMES);document.body.classList.remove(...ids.map(k=>"biome-"+k));document.body.classList.add("biome-"+(ids.includes(id)?id:"garden"));}
   const FERTILIZERS = {
@@ -100,16 +100,17 @@
     statue:{name:"Estátua",emoji:"🗿",cost:3500,desc:"Uma estátua para destacar sua horta."},
     lamp:{name:"Lampião",emoji:"🏮",cost:800,desc:"Iluminação decorativa para a fazenda."}
   });
+  Object.values(FERTILIZERS).forEach(item=>{item.cost=Math.ceil(item.cost*1.25);});
   for(const k of Object.keys(STRUCTURES))if(k!=="irrigator")delete STRUCTURES[k];
+  Object.values(STRUCTURES).forEach(item=>{item.cost=Math.ceil(item.cost*1.25);});
   S.structures=Array.isArray(S.structures)?S.structures.filter(x=>x.type==="irrigator"):[];
   S.structureItems={irrigator:Number(S.structureItems?.irrigator)||0};
   S.weeklyMissions = Array.isArray(S.weeklyMissions) ? S.weeklyMissions : [];
   S.visitRequests = Array.isArray(S.visitRequests) ? S.visitRequests : [];
-  S.stats=Object.assign({fruitBought:0,fruitSpend:0,fusions:0,giantHarvests:0,eggsHatched:0,eventsSeen:0},S.stats||{});
+  S.stats=Object.assign({fruitBought:0,fruitSpend:0,giantHarvests:0,eggsHatched:0,eventsSeen:0},S.stats||{});
   S.equippedPets=Array.isArray(S.equippedPets)?S.equippedPets:(S.equippedPet?[S.equippedPet]:[]);
-  S.hybridCatalog=Array.isArray(S.hybridCatalog)?S.hybridCatalog:[];S.fusionUsed=Array.isArray(S.fusionUsed)?S.fusionUsed:[];S.fusionPairs=Array.isArray(S.fusionPairs)?S.fusionPairs:[];
-  S.petLastActions=S.petLastActions||{};S.fusionDiscoveries=Number(S.fusionDiscoveries)||0;S.fusionRewards=Array.isArray(S.fusionRewards)?S.fusionRewards:[];
-  S.hybridCatalog.forEach(h=>{if(h&&h.id&&!CROPS[h.id])CROPS[h.id]={id:h.id,e:h.e,n:h.n,seed:0,sell:h.sell||0,grow:h.grow||180000,lv:h.lv||1,r:h.r||"uncommon",rebirthRequired:Number(h.rebirthRequired)||0,hybrid:true,parts:h.parts||[]};});
+  S.purchaseHistory=Array.isArray(S.purchaseHistory)?S.purchaseHistory:[];
+  S.petLastActions=S.petLastActions||{};
 
 
   const GOODS = {
@@ -156,10 +157,10 @@
     if(S.missionDay===today && S.missions.length) return;
     S.missionDay=today;
     S.missions=[
-      {id:"dailyHarvest",type:"harvest",name:"Colheita do dia",desc:"Colha 25 plantas.",target:25,progress:0,reward:500,xp:40,claimed:false},
-      {id:"dailySell",type:"sell",name:"Feira movimentada",desc:"Venda 20 produtos.",target:20,progress:0,reward:700,xp:55,claimed:false},
-      {id:"dailyOrder",type:"order",name:"Cliente fiel",desc:"Complete 2 encomendas.",target:2,progress:0,reward:900,xp:70,claimed:false},
-      {id:"dailyPlant",type:"plant",name:"Novas sementes",desc:"Plante 15 sementes.",target:15,progress:0,reward:400,xp:35,claimed:false}
+      {id:"dailyHarvest",type:"harvest",name:"Colheita do dia",desc:"Colha 25 plantas.",target:25,progress:0,reward:500,xp:18,claimed:false},
+      {id:"dailySell",type:"sell",name:"Feira movimentada",desc:"Venda 20 produtos.",target:20,progress:0,reward:700,xp:24,claimed:false},
+      {id:"dailyOrder",type:"order",name:"Cliente fiel",desc:"Complete 2 encomendas.",target:2,progress:0,reward:900,xp:30,claimed:false},
+      {id:"dailyPlant",type:"plant",name:"Novas sementes",desc:"Plante 15 sementes.",target:15,progress:0,reward:400,xp:16,claimed:false}
     ];
   }
   ensureMissions();
@@ -174,13 +175,13 @@
     if(S.missionWeek===key && S.weeklyMissions.length) return;
     S.missionWeek=key;
     S.weeklyMissions=[
-      {id:"weeklyHarvest",type:"harvest",name:"Grande colheita",desc:"Colha 250 plantas nesta semana.",target:250,progress:0,reward:5000,xp:350,claimed:false},
-      {id:"weeklySell",type:"sell",name:"Feira da semana",desc:"Venda 100 produtos.",target:100,progress:0,reward:6500,xp:400,claimed:false},
-      {id:"weeklyOrders",type:"order",name:"Fornecedor de confiança",desc:"Complete 8 encomendas.",target:8,progress:0,reward:7000,xp:450,claimed:false},
-      {id:"weeklyMutations",type:"mutation",name:"Colecionador de mutações",desc:"Descubra 10 plantas com mutações.",target:10,progress:0,reward:8500,xp:500,claimed:false},
-      {id:"weeklyCraft",type:"craft",name:"Produção artesanal",desc:"Conclua 5 produções na oficina.",target:5,progress:0,reward:6000,xp:400,claimed:false},
-      {id:"weeklyEvents",type:"event",name:"Caçador de eventos",desc:"Participe de 4 eventos aleatórios.",target:4,progress:0,reward:4500,xp:300,claimed:false},
-      {id:"weeklyVisits",type:"visit",name:"Conheça a comunidade",desc:"Visite 2 fazendas de amigos.",target:2,progress:0,reward:3500,xp:250,claimed:false}
+      {id:"weeklyHarvest",type:"harvest",name:"Grande colheita",desc:"Colha 250 plantas nesta semana.",target:250,progress:0,reward:5000,xp:150,claimed:false},
+      {id:"weeklySell",type:"sell",name:"Feira da semana",desc:"Venda 100 produtos.",target:100,progress:0,reward:6500,xp:175,claimed:false},
+      {id:"weeklyOrders",type:"order",name:"Fornecedor de confiança",desc:"Complete 8 encomendas.",target:8,progress:0,reward:7000,xp:190,claimed:false},
+      {id:"weeklyMutations",type:"mutation",name:"Colecionador de mutações",desc:"Descubra 10 plantas com mutações.",target:10,progress:0,reward:8500,xp:210,claimed:false},
+      {id:"weeklyCraft",type:"craft",name:"Produção artesanal",desc:"Conclua 5 produções na oficina.",target:5,progress:0,reward:6000,xp:175,claimed:false},
+      {id:"weeklyEvents",type:"event",name:"Caçador de eventos",desc:"Participe de 4 eventos aleatórios.",target:4,progress:0,reward:4500,xp:130,claimed:false},
+      {id:"weeklyVisits",type:"visit",name:"Conheça a comunidade",desc:"Visite 2 fazendas de amigos.",target:2,progress:0,reward:3500,xp:110,claimed:false}
     ];
   }
   ensureWeeklyMissions();
@@ -205,7 +206,7 @@
   addXp = function(n){
     const before=S.level, owl=petLevel("owl")>0;
     // Core addXp já aplica o bônus permanente correto de +5% por rebirth.
-    addXpBase(Math.max(0,Math.round(n*(owl?1.2:1)*(1+(S.activeBiome==="sky"?.08:0)))));
+    addXpBase(Math.max(0,Math.round(n*.58*(owl?1.2:1)*(1+(S.activeBiome==="sky"?.08:0)))));
     const gained=S.level-before;
     if(gained>0){ const points=gained*3; S.skillPoints=(S.skillPoints||0)+points; toast(`🌟 Você recebeu ${points} pontos de habilidade!`); }
     checkAchievements();
@@ -364,7 +365,7 @@
   const updateUIBase = updateUI;
   updateUI = function(){
     const current=tab;
-    const extras=["pets","skills","biomes","workshop","missions","rebirth","lab"];
+    const extras=["pets","skills","biomes","workshop","missions","rebirth"];
     if(extras.includes(tab)) tab="shop";
     updateUIBase();
     tab=current;
@@ -374,7 +375,6 @@
     else if(current==="biomes") renderBiomes();
     else if(current==="workshop") renderWorkshop();
     else if(current==="missions"){renderMissions();}
-    else if(current==="lab") renderFusion();
     if(current==="shop"){$("tab-shop").insertAdjacentHTML("beforeend",`<h3>🔥 Frutas em alta e clima</h3>${$("tab-market").innerHTML}`);}
     if(current==="book"){renderBiomes();$("tab-book").insertAdjacentHTML("beforeend",`<h3>🗺️ Biomas descobertos</h3>${$("tab-biomes").innerHTML}`);}
     if(current==="mp") renderMPExtra();
@@ -487,7 +487,7 @@
     toast(`${b.emoji} ${b.name} desbloqueada!`); checkAchievements(); updateUI(); save();
   }
   function renderBiomes(){
-    $("tab-biomes").innerHTML=`<h3>🗺️ Biomas</h3><p class="hint">Cada bioma compartilha o progresso do jogador, mas tem vantagens e sementes próprias.</p>`+Object.entries(BIOMES).map(([id,b])=>{
+    $("tab-biomes").innerHTML=`<h3>🗺️ Biomas</h3><p class="hint">Cada bioma compartilha o progresso do jogador, mas tem vantagens e sementes próprias.</p>`+Object.entries(BIOMES).sort((a,b)=>a[1].level-b[1].level||a[1].cost-b[1].cost).map(([id,b])=>{
       const unlocked=S.unlockedBiomes.includes(id), active=S.activeBiome===id;
       return `<div class="item"><span>${b.emoji} <b>${b.name}</b>${active?" · ATIVO":""}<br><small>${b.desc}<br>Nível ${b.level} · ${unlocked?"Desbloqueado":"💰"+money(b.cost)}</small></span><button class="small" data-a="biome" data-id="${id}" ${!unlocked&&(S.level<b.level||S.coins<b.cost)?"disabled":""}>${active?"Selecionado":unlocked?"Visitar":"Desbloquear"}</button></div>`;
     }).join("")+`<h3>🌱 Dica de exploração</h3><p>Cada bioma tem sementes exclusivas. Desbloqueie-o, selecione-o e visite a Loja para comprar suas plantas especiais.</p>`;
@@ -614,10 +614,12 @@
   function despawnVendor(){activeVendor=null;hideVendorButton();if(role==="host")broadcast({t:"vendorGone"});closeVendor();}
   function spawnVendor(){
     if(!eventButton||document.hidden||activeVendor||role==="client")return;
-    const evil=Math.random()<.25,pool=vendorCropPool().filter(c=>cropUnlocked(c));
+    const pool=vendorCropPool().filter(c=>cropUnlocked(c));
+    const prizePool=pool.filter(c=>unitValue(`${c.id}|normal|1.00`)>8000).sort((a,b)=>unitValue(`${a.id}|normal|1.00`)-unitValue(`${b.id}|normal|1.00`));
+    const evil=prizePool.length>0&&Math.random()<.25;
     const normalOffers=pool.slice().sort(()=>Math.random()-.5).slice(0,3).map(c=>c.id);
-    const good=pool.filter(c=>!['common','uncommon'].includes(c.r)).sort((a,b)=>a.seed-b.seed)[0]||pool[0]||CROPS.carrot;
-    activeVendor={id:`vendor-${Date.now()}-${Math.floor(Math.random()*1e6)}`,evil,ends:Date.now()+VENDOR_DURATION,offers:normalOffers,goodCrop:good.id,evilCost:Math.max(8000,Math.round(good.seed*2.1))};
+    const good=evil?prizePool[0]:(pool.slice().sort((a,b)=>a.seed-b.seed)[0]||CROPS.carrot);
+    activeVendor={id:`vendor-${Date.now()}-${Math.floor(Math.random()*1e6)}`,evil,ends:Date.now()+VENDOR_DURATION,offers:normalOffers,goodCrop:good.id,evilCost:8000};
     showVendorButton();broadcast({t:"vendorSpawn",vendor:activeVendor});toast(evil?"👿 Um vendedor maligno apareceu!":"🧙 Um vendedor misterioso chegou!");
     setTimeout(()=>{if(activeVendor&&Date.now()>=activeVendor.ends)despawnVendor();},VENDOR_DURATION+1500);
   }
@@ -625,8 +627,8 @@
   function openVendor(){
     if(!activeVendor||Date.now()>activeVendor.ends){despawnVendor();return;}
     const v=activeVendor,body=$("vendorBody"),modal=$("vendorModal");if(!body||!modal)return;
-    if(v.evil){const good=CROPS[v.goodCrop]||CROPS.carrot,cost=Number(v.evilCost)||Math.max(8000,Math.round(good.seed*2.1));body.innerHTML=`<div class="vendor-art evil">👿</div><h2>👿 Comerciante das Sombras</h2><p>Ele cobra 💰${money(cost)}. Você tem 40% de chance de receber a semente especial anunciada e 60% de chance de receber uma fruta comum de pouco valor.</p><button class="primary" data-a="evilDeal" ${S.coins<cost?'disabled':''}>🎲 Aceitar aposta · 💰${money(cost)}</button>`;}
-    else{const offers=(v.offers||[]).map(id=>CROPS[id]).filter(c=>c&&cropUnlocked(c));body.innerHTML=`<div class="vendor-art good">🧙</div><h2>🧙 Comerciante Viajante</h2><p>Frutas prontas por 5% abaixo do valor de referência. Para evitar lucro automático, frutas compradas aqui têm valor de revenda reduzido em 10%. Elas vão direto para sua mochila.</p>${offers.map(c=>{const reference=unitValue(`${c.id}|normal|1`),cost=Math.max(1,Math.round(reference*.95));return `<div class="item"><span>${cropIcon(c,30)} <b>${c.n}</b><br><small>${RAR[c.r][0]} · referência ${money(reference)} · revenda ${money(reference*.90)}</small></span><button class="small" data-a="vendorBuy" data-crop="${c.id}" ${S.coins<cost?'disabled':''}>Comprar fruta · 💰${money(cost)}</button></div>`;}).join("")||'<p>Sem frutas liberadas para seu nível.</p>'}`;}
+    if(v.evil){const good=CROPS[v.goodCrop]||CROPS.carrot,cost=8000,prizeValue=unitValue(`${good.id}|normal|1.00`);body.innerHTML=`<div class="vendor-art evil">👿</div><h2>👿 Comerciante das Sombras</h2><p>Ele cobra 💰${money(cost)}. Há 25% de chance de ganhar ${esc(good.n)}, que vale ${money(prizeValue)} (mais de 8.000), e 75% de chance de receber uma fruta comum.</p><button class="primary" data-a="evilDeal" ${S.coins<cost?'disabled':''}>🎲 Aceitar aposta · 💰${money(cost)}</button>`;}
+    else{const offers=(v.offers||[]).map(id=>CROPS[id]).filter(c=>c&&cropUnlocked(c));body.innerHTML=`<div class="vendor-art good">🧙</div><h2>🧙 Comerciante Viajante</h2><p>Frutas prontas por 25% abaixo do valor de referência. Para evitar lucro automático, frutas compradas aqui têm valor de revenda reduzido para 65% do valor de referência. Elas vão direto para sua mochila.</p>${offers.map(c=>{const reference=unitValue(`${c.id}|normal|1.00`),cost=Math.max(1,Math.ceil(reference*.75));return `<div class="item"><span>${cropIcon(c,30)} <b>${c.n}</b><br><small>${RAR[c.r][0]} · referência ${money(reference)} · revenda ${money(reference*.65)}</small></span><button class="small" data-a="vendorBuy" data-crop="${c.id}" ${S.coins<cost?'disabled':''}>Comprar fruta · 💰${money(cost)}</button></div>`;}).join("")||'<p>Sem frutas liberadas para seu nível.</p>'}`;}
     modal.classList.remove("hidden");
   }
   eventButton?.addEventListener("click",openVendor);$("vendorClose")?.addEventListener("click",closeVendor);
@@ -634,14 +636,14 @@
   actions.vendorBuy=d=>{
     if(role==="client")return sendRoomCommand("vendorBuy",{crop:String(d.crop||"")});
     const c=CROPS[String(d.crop||"")];if(!activeVendor||activeVendor.evil||!c||!(activeVendor.offers||[]).includes(c.id)||!cropUnlocked(c)){toast("Oferta indisponível ou semente bloqueada.");return;}
-    const reference=unitValue(`${c.id}|normal|1`),cost=Math.max(1,Math.round(reference*.95));if(S.coins<cost){toast("Moedas insuficientes.");return;}
-    S.coins-=cost;addItem(c.id,"normal",.90);recordVendorPurchase(c.id,cost,"vendor");toast(`🧙 Você comprou uma fruta ${c.n}. A revenda dessa compra tem taxa de 10%.`);despawnVendor();updateUI();save();if(role==="host")publishSharedState();
+    const reference=unitValue(`${c.id}|normal|1.00`),cost=Math.max(1,Math.ceil(reference*.75));if(S.coins<cost){toast("Moedas insuficientes.");return;}
+    S.coins-=cost;addItem(c.id,"normal",.65);recordVendorPurchase(c.id,cost,"vendor");toast(`🧙 Você comprou uma fruta ${c.n} com 25% de desconto.`);despawnVendor();updateUI();save();if(role==="host")publishSharedState();
   };
   actions.evilDeal=()=>{
     if(role==="client")return sendRoomCommand("evilDeal",{});
     if(!activeVendor||!activeVendor.evil){toast("O vendedor maligno não está disponível.");return;}
-    const good=CROPS[activeVendor.goodCrop]||CROPS.carrot,cost=Number(activeVendor.evilCost)||Math.max(8000,Math.round(good.seed*2.1));if(S.coins<cost){toast("Moedas insuficientes.");return;}
-    S.coins-=cost;const success=Math.random()<.4&&cropUnlocked(good);if(success){S.seeds[good.id]=(S.seeds[good.id]||0)+1;recordVendorPurchase(good.id,cost,"evil_vendor",good.id);toast(`👿 Você teve sorte e recebeu a semente ${good.e} ${good.n}!`);}else{const common=eligibleCrops().filter(c=>c.r==="common").sort((a,b)=>a.seed-b.seed)[0]||CROPS.carrot;addItem(common.id,"normal",1);recordVendorPurchase(common.id,cost,"evil_vendor",good.id);toast(`👿 O vendedor enganou você: entregou uma fruta comum (${common.n}).`);}despawnVendor();updateUI();save();if(role==="host")publishSharedState();
+    const good=CROPS[activeVendor.goodCrop]||CROPS.carrot,cost=8000;if(S.coins<cost){toast("Moedas insuficientes.");return;}
+    S.coins-=cost;const prizePool=eligibleCrops().filter(c=>unitValue(`${c.id}|normal|1.00`)>8000).sort((a,b)=>unitValue(`${a.id}|normal|1.00`)-unitValue(`${b.id}|normal|1.00`));const prize=prizePool.find(c=>c.id===good.id)||null;const success=Math.random()<.25&&!!prize;if(success){addItem(prize.id,"normal",1);recordVendorPurchase(prize.id,cost,"evil_vendor",prize.id);toast(`👿 Você teve sorte e recebeu ${prize.e} ${prize.n}, que vale mais de 8.000 moedas!`);}else{const common=eligibleCrops().filter(c=>c.r==="common").sort((a,b)=>a.seed-b.seed)[0]||CROPS.carrot;addItem(common.id,"normal",1);recordVendorPurchase(common.id,cost,"evil_vendor",good.id);toast(`👿 O vendedor enganou você: entregou uma fruta comum (${common.n}).`);}despawnVendor();updateUI();save();if(role==="host")publishSharedState();
   };
   function recordSeasonEvent(kind,label){
     S.eventDiscoveries=Array.isArray(S.eventDiscoveries)?S.eventDiscoveries:[];
@@ -651,7 +653,7 @@
   function explorerEventDrop(){
     const level=Math.max(0,Number(S.skills?.explorer)||0),chance=Math.min(.30,level*.03);
     if(!level||Math.random()>=chance)return;
-    const pool=eligibleCrops().filter(c=>!c.hybrid&&c.seed>0);
+    const pool=eligibleCrops().filter(c=>c.seed>0);
     if(!pool.length)return;
     const crop=rnd(pool);S.seeds[crop.id]=(S.seeds[crop.id]||0)+1;
     toast(`🧭 Explorador encontrou uma semente de ${crop.n} durante o acontecimento!`);
@@ -843,7 +845,6 @@
         case "harvestAll": hostApply({t:"harvestAll",from});break;
         case "sell": fail("Somente o host pode vender frutas nesta sala.");return;
         case "pack": packRevealTarget=from; openPack();break;
-        case "fusion": doFusion(String(p.kind||"fruit"),String(p.a||""),String(p.b||""),from);break;
         case "upgrade": {const k=String(p.which||"");if(!["speed","bonus",...Object.keys(EXTRA_UPGRADES)].includes(k)){fail("Melhoria inválida.");return;}if(!buyUpgrade(k)){fail("Saldo insuficiente ou melhoria no máximo.");return;}break;}
         case "expand": doExpand();break;
         case "deliver": {const before=S.stats.orders;deliver(String(p.id||""));if(S.stats.orders===before){fail("Não foi possível entregar: confira se todas as frutas estão no inventário.");return;}break;}
@@ -941,7 +942,7 @@
 
   // Recompensas cooperativas são creditadas uma única vez no saldo do host.
   const hostApplyBeforeCoop=hostApply;
-  hostApply=function(m){hostApplyBeforeCoop(m);if(role==="host"&&!m.silent)publishSharedState();};
+  hostApply=function(m){hostApplyBeforeCoop(m);if(role==="host"&&!m.silent&&!(["plant","harvest","harvestAll"].includes(m.t)))publishSharedState();};
 
   // Cliente conserva o save individual durante a sessão cooperativa.
   const resetNetForPersonalSave=resetNet;
@@ -952,17 +953,57 @@
   // Ao conectar, o cliente guarda seus dados locais; depois recebe o inventário e o dinheiro do host.
   $("connectBtn").onclick=function(){
     if(role==="client")resetNet();
-    const code=$("codeInput").value.trim().toUpperCase();if(code.length!==4){toast("Digite o código de 4 letras");return;}
-    if(!readName())return;capturePersonalRoomState();resetNet();role="client";setStatus("Conectando à fazenda compartilhada...");
-    if(typeof Peer==="undefined"){toast("PeerJS não carregou (sem internet?)");role="solo";restorePersonalRoomState();return;}
-    peer=new Peer();peer.on("open",id=>{
-      myId=id;hostConn=peer.connect("gag-"+code,{reliable:true});
-      const timeout=setTimeout(()=>{if(!hostConn.open){setStatus("Sala não encontrada","bad");resetNet();}},8000);
-      hostConn.on("open",()=>{clearTimeout(timeout);hostConn.send({t:"hello",name:S.name,version:VER});setStatus("Conectado! Fazenda, sementes, inventário e moedas compartilhados.","ok");$("leaveBtn").classList.remove("hidden");$("createBtn").disabled=$("joinBtn").disabled=true;$("joinArea").classList.add("hidden");const badge=$("roomMode");if(badge)badge.classList.remove("hidden");});
-      hostConn.on("data",m=>{if(m&&m.t)handle(m);});hostConn.on("close",()=>{toast("Host desconectou");resetNet();});
+    const code=$("codeInput").value.trim().toUpperCase();
+    if(code.length!==4){toast("Digite o código de 4 letras");return;}
+    if(!readName())return;
+    capturePersonalRoomState();resetNet();role="client";setStatus("Procurando a sala...");
+    if(typeof Peer==="undefined"){toast("PeerJS não carregou. Confira sua internet e recarregue a página.");role="solo";restorePersonalRoomState();return;}
+    let joinFinished=false,connected=false,joinTimeout=null;
+    const failJoin=(message)=>{
+      if(joinFinished)return;
+      joinFinished=true;if(joinTimeout)clearTimeout(joinTimeout);
+      resetNet();
+      setStatus(message,"bad");toast(message);
+      $("createBtn").disabled=false;$("joinBtn").disabled=false;$("joinArea").classList.remove("hidden");
+    };
+    try{peer=new Peer();}catch(error){failJoin("Não foi possível iniciar a conexão. Tente novamente.");return;}
+    peer.on("open",id=>{
+      if(joinFinished)return;
+      myId=id;
+      try{hostConn=peer.connect("gag-"+code,{reliable:true,serialization:"json"});}
+      catch(error){failJoin("Não foi possível chamar o host. Confira o código da sala.");return;}
+      joinTimeout=setTimeout(()=>failJoin("Host não encontrado: código incorreto, host offline ou sala fechada."),12000);
+      hostConn.on("open",()=>{
+        if(joinFinished)return;
+        joinFinished=true;connected=true;if(joinTimeout)clearTimeout(joinTimeout);
+        hostConn.send({t:"hello",name:S.name,version:VER});
+        setStatus("Conectado! Fazenda, sementes, inventário e moedas compartilhados.","ok");
+        $("leaveBtn").classList.remove("hidden");$("createBtn").disabled=$("joinBtn").disabled=true;$("joinArea").classList.add("hidden");
+        const badge=$("roomMode");if(badge)badge.classList.remove("hidden");
+      });
+      hostConn.on("data",m=>{if(m&&m.t)handle(m);});
+      hostConn.on("error",error=>{
+        const type=error?.type||"erro de conexão";
+        if(type==="peer-unavailable"){
+          if(!connected)failJoin("Host indisponível: código incorreto, host offline ou sala fechada.");
+          else toast("O host ficou indisponível. A sala foi desconectada.");
+        } else if(!connected) failJoin("Não foi possível alcançar o host: "+type);
+        else toast("Problema de conexão com a sala: "+type);
+      });
+      hostConn.on("close",()=>{
+        if(!connected){if(!joinFinished)failJoin("A sala não respondeu. O host pode estar offline ou o código incorreto.");return;}
+        toast("A conexão com o host foi encerrada.");resetNet();$("createBtn").disabled=false;$("joinBtn").disabled=false;$("joinArea").classList.remove("hidden");
+      });
     });
-    peer.on("error",e=>{setStatus(e.type==="peer-unavailable"?"Sala não existe":"Erro ao conectar: "+e.type,"bad");if(e.type==="peer-unavailable"||e.type==="network"||e.type==="server-error"){toast("Não foi possível conectar. Confira o código e sua internet.");}});
+    peer.on("error",error=>{
+      const type=error?.type||"erro desconhecido";
+      if(type==="peer-unavailable")failJoin("Host indisponível: código incorreto, host offline ou sala fechada.");
+      else if(["network","server-error","socket-error","webrtc"].includes(type))failJoin("Erro de rede do PeerJS ("+type+"). Verifique a conexão e tente novamente.");
+      else if(!joinFinished)failJoin("Erro ao conectar: "+type);
+    });
+    peer.on("disconnected",()=>{if(!joinFinished)failJoin("Conexão com o servidor PeerJS perdida. Tente novamente.");});
   };
+
   const createButtonBeforeCoop=$("createBtn").onclick;
   $("createBtn").onclick=function(){const result=createButtonBeforeCoop.call(this);if(role==="host"){publishSharedState();const badge=$("roomMode");if(badge)badge.classList.remove("hidden");toast("🤝 Sala cooperativa criada! Todos usam a mesma fazenda e o mesmo saldo.");}return result;};
 
@@ -1006,9 +1047,9 @@
   PETS.splice(0,PETS.length,...PETS_V13);
   const PET_TIERS=["common","uncommon","rare","epic","legendary","mythic","celestial","divine","supreme","secret"];
   const EGG_INFO={
-    common:{cost:700,level:1,rebirth:0},uncommon:{cost:4500,level:8,rebirth:0},rare:{cost:18000,level:18,rebirth:0},
-    epic:{cost:85000,level:28,rebirth:1},legendary:{cost:350000,level:38,rebirth:2},mythic:{cost:1250000,level:48,rebirth:3},
-    celestial:{cost:5000000,level:50,rebirth:6},divine:{cost:15000000,level:50,rebirth:7},supreme:{cost:50000000,level:50,rebirth:8},secret:{cost:150000000,level:50,rebirth:9}
+    common:{cost:875,level:1,rebirth:0},uncommon:{cost:5625,level:10,rebirth:0},rare:{cost:22500,level:20,rebirth:0},
+    epic:{cost:106250,level:30,rebirth:1},legendary:{cost:437500,level:40,rebirth:2},mythic:{cost:1562500,level:50,rebirth:3},
+    celestial:{cost:6250000,level:52,rebirth:6},divine:{cost:18750000,level:53,rebirth:7},supreme:{cost:62500000,level:54,rebirth:8},secret:{cost:187500000,level:55,rebirth:9}
   };
   const EGG_ODDS=Object.fromEntries(PET_TIERS.map((egg,i)=>[egg,PET_TIERS.map((pet,j)=>[pet,j===i?70:j<i?18*Math.pow(.45,i-j):3*Math.pow(.16,j-i)])]));
   function petSlots(){return S.level>=50?5:S.level>=35?4:S.level>=25?3:S.level>=15?2:S.level>=5?1:0;}
@@ -1047,16 +1088,9 @@
     ],{duration:1050,easing:"cubic-bezier(.2,.72,.25,1)"});
     animation.onfinish=()=>sprite.remove();
   }
-  let nextPetAction=Date.now()+10000;function runPetActions(){if(role==="client"||Date.now()<nextPetAction)return;nextPetAction=Date.now()+10000;let changed=false;for(const p of activePets()){const d=PETS.find(x=>x.id===p.kind);if(!d)continue;const last=S.petLastActions[p.id]||0;if(Date.now()-last<10000)continue;S.petLastActions[p.id]=Date.now();const petSkillBoost=1+(S.skills?.petmaster||0)*.05;p.xp=(p.xp||0)+Math.round(10*(1+(rarityRank[d.rarity]||0)*.15)*petSkillBoost);changed=true;const need=100*Math.max(1,p.level||1);if(p.xp>=need){p.xp-=need;p.level=(p.level||1)+1;toast(`✨ ${d.name} subiu para o nível ${p.level}!`);changed=true;}if(d.type==="harvest"){const i=F.t.findIndex(t=>t.crop&&t.stage===3);if(i>=0){animatePetToTile(p,i,"harvest");const t=F.t[i];addItem(t.crop,t.mut,1);S.stats.harvested++;if(t.mut==="giant")S.stats.giantHarvests=(S.stats.giantHarvests||0)+1;S.disc[t.crop+"|"+t.mut]=1;F.t[i]=mkTile();toast(`${d.emoji} ${p.name} recolheu uma fruta pronta!`);renderFarm();broadcastFarm();changed=true;}}else if(d.type==="seed"&&Math.random()<Math.min(.18,.025+(rarityRank[d.rarity]||0)*.01+(S.skills?.petmaster||0)*.003)){const pool=eligibleCrops().filter(c=>(rarityRank[c.r]||0)<=(rarityRank[d.rarity]||0));if(pool.length){const tileIndex=F.t.findIndex(t=>!!t.crop);if(tileIndex>=0)animatePetToTile(p,tileIndex,"seed");const c=rnd(pool);S.seeds[c.id]=(S.seeds[c.id]||0)+1;toast(`${d.emoji} ${p.name} encontrou ${c.n}!`);changed=true;}}else if(d.type==="grow"||d.type==="burst"){const eligible=F.t.map((t,i)=>({t,i})).filter(x=>x.t.crop&&x.t.stage<3);if(eligible.length){const {t,i}=rnd(eligible);animatePetToTile(p,i,"grow");const remain=Math.max(0,t.grow-t.prog),levelBonus=(1+Math.max(0,(p.level||1)-1)*.04)*petSkillBoost,portion=d.type==="burst"?Math.min(.70,.30+(rarityRank[d.rarity]||0)*.045):Math.min(0.12+(rarityRank[d.rarity]||0)*.012,3000/Math.max(1,t.grow));t.prog=Math.min(t.grow,t.prog+Math.max(3000,remain*portion)*levelBonus);if(t.prog>=t.grow){t.stage=3;t.rdy=Date.now();}renderFarm();broadcastFarm();changed=true;}}else if(d.type==="xp"){addXp(12+(rarityRank[d.rarity]||0)*7);changed=true;}else if(d.type==="extra"){const i=F.t.findIndex(t=>t.crop&&t.stage===3);if(i>=0&&Math.random()<Math.min(.55,.12+(rarityRank[d.rarity]||0)*.04+(S.skills?.petmaster||0)*.01)){animatePetToTile(p,i,"extra");const t=F.t[i];addItem(t.crop,t.mut,1);toast(`${d.emoji} ${p.name} encontrou uma fruta extra!`);changed=true;}}else if(d.type==="mutation"){const i=F.t.findIndex(t=>t.crop&&t.stage<3&&t.mut==="normal");if(i>=0&&Math.random()<Math.min(.48,.08+(rarityRank[d.rarity]||0)*.038+(S.skills?.petmaster||0)*.008)){animatePetToTile(p,i,"mutation");F.t[i].mut=rollMut(i);toast(`${d.emoji} ${p.name} ajudou uma planta a sofrer mutação!`);renderFarm();broadcastFarm();changed=true;}}}if(changed){updateUI();save();}}
-  setInterval(runPetActions,1000);
-  // ===== Laboratório de fusão =====
-  function checkFusionRewards(){const tiers=[{n:10,coins:2500},{n:25,coins:9000},{n:50,coins:30000},{n:100,coins:100000}];for(const t of tiers){if((S.fusionDiscoveries||0)>=t.n&&!S.fusionRewards.includes(t.n)){S.fusionRewards.push(t.n);awardCoins(t.coins);toast(`🏅 Coleção de fusões ${t.n}/100 concluída! +💰${money(t.coins)}`);}}}
-  function fusionSecretPair(){const ids=eligibleCrops().map(c=>c.id).sort();if(ids.length<2)return "";const slot=Math.floor(Date.now()/600000),a=ids[(slot*17)%ids.length],b=ids[(slot*31+7)%ids.length];return a===b?"":[a,b].sort().join("|");}
-  function registerHybrid(a,b){const parts=[a.id,b.id].sort(),id="hybrid_"+parts.join("_");let h=S.hybridCatalog.find(x=>x.id===id);if(h)return h;const sum=a.sell+b.sell,next=eligibleCrops().filter(c=>!c.hybrid&&c.sell>sum).sort((x,y)=>x.sell-y.sell)[0];const hybridRank=Math.max(1,Math.min(rarityRank[next?.r||"uncommon"]||1,Math.max(1,rarityRank[a.r]||0,rarityRank[b.r]||0)+1));const rarity=Object.keys(rarityRank).find(k=>rarityRank[k]===hybridRank)||"uncommon",rarityRebirth={epic:1,legendary:2,mythic:3,celestial:6,divine:7,supreme:8,secret:9};h={id,e:a.e+b.e,n:`Híbrida ${a.n} + ${b.n}`,sell:Math.round(sum+Math.max(1,sum*.35)),grow:Math.round((a.grow+b.grow)/2),lv:Math.max(a.lv,b.lv),r:rarity,rebirthRequired:Math.max(Number(a.rebirthRequired)||0,Number(b.rebirthRequired)||0,rarityRebirth[rarity]||0),parts,hybrid:true};S.hybridCatalog.push(h);CROPS[id]=Object.assign({seed:0,baseSeed:0},h);return h;}
-  function consumeFusionItem(kind,id){if(kind==="seed"){S.seeds[id]=(S.seeds[id]||0)-1;if(S.seeds[id]<=0)delete S.seeds[id];return;}const k=Object.keys(S.items).find(x=>parseKey(x).c===id&&(S.items[x]||0)>0);if(k){S.items[k]--;if(S.items[k]<=0)delete S.items[k];}}
-  function doFusion(kindArg=null,aArg=null,bArg=null,from="host"){const kind=kindArg||$("fusionKind")?.value||"fruit",aId=aArg||$("fusionA")?.value,bId=bArg||$("fusionB")?.value,a=CROPS[aId],b=CROPS[bId];if(!["fruit","seed"].includes(kind)||!a||!b||aId===bId){toast("Selecione dois ingredientes diferentes do mesmo tipo.");return false;}if(!cropUnlocked(a)||!cropUnlocked(b)){toast("Ingrediente bloqueado pelo nível ou rebirth.");return false;}const qty=id=>kind==="seed"?(S.seeds[id]||0):have(id);if(qty(aId)<1||qty(bId)<1){toast("Você não possui os dois ingredientes.");return false;}consumeFusionItem(kind,aId);consumeFusionItem(kind,bId);S.stats.fusions=(S.stats.fusions||0)+1;const pair=[aId,bId].sort().join("|");if(!S.fusionPairs.includes(pair)){S.fusionPairs.push(pair);S.fusionDiscoveries=S.fusionPairs.length;checkFusionRewards();}const ra=rarityRank[a.r]||0,rb=rarityRank[b.r]||0,cap=Math.max(1,ra,rb),sum=a.sell+b.sell,best=Object.values(CROPS).filter(c=>c.seed>0&&!c.hybrid&&c.sell>sum&&S.level>=c.lv&&(S.rebirths||0)>=(c.rebirthRequired||0)&&(!c.biome||(S.unlockedBiomes||[]).includes(c.biome))&&(rarityRank[c.r]||0)<=cap).sort((x,y)=>x.sell-y.sell)[0];const secretKey=pair,secret=fusionSecretPair()===pair&&!S.fusionUsed.includes(secretKey),fail=.28,own=.24,up=best?Math.min(.15,.06+(ra+rb)*.008):0,hybridChance=secret?Math.min(.04,.015+Math.min(ra,rb)*.004):0,roll=Math.random();if(secret)S.fusionUsed.push(secretKey);let result=null,msg="";if(roll<fail)msg="A fusão falhou. Os dois ingredientes foram consumidos.";else if(roll<fail+own){result=a;msg=`Semente exata recebida: ${a.n}.`;}else if(roll<fail+own*2){result=b;msg=`Semente exata recebida: ${b.n}.`;}else if(best&&roll<fail+own*2+up){result=best;msg=`Melhoria! A próxima fruta acima de ${money(sum)} é ${best.n}.`;}else if(roll<fail+own*2+up+hybridChance){result=registerHybrid(a,b);msg=`🌈 Híbrida descoberta: ${result.n}!`;}else msg="A fusão não produziu uma semente.";if(result){S.seeds[result.id]=(S.seeds[result.id]||0)+1;S.disc[result.id+"|normal"]=1;}toast(msg);const el=$("reveal");if(el){el.classList.remove("hidden");el.innerHTML=`<div class="fusion-reveal"><div class="fusion-result">${result?result.e:"💨"}</div><b>${esc(result?.n||"Sem resultado")}</b><p>${esc(msg)}</p><small>toque para fechar</small></div>`;el.onclick=()=>el.classList.add("hidden");}updateUI();save();if(role==="host")publishSharedState();if(role==="host"&&from!=="host")reply(from,{t:"fusionResult",result:result?{e:result.e,n:result.n,r:result.r}:null,msg});else if(role==="host")broadcast({t:"fusionResult",result:result?{e:result.e,n:result.n,r:result.r}:null,msg});return true;}
-  function renderFusion(){const kind=$("fusionKind")?.value||"fruit",ids=kind==="seed"?Object.keys(S.seeds).filter(k=>S.seeds[k]>0&&CROPS[k]&&cropUnlocked(CROPS[k])):[...new Set(Object.keys(S.items).map(k=>parseKey(k).c))].filter(k=>have(k)>0&&CROPS[k]&&cropUnlocked(CROPS[k])),options=ids.map(id=>`<option value="${id}">${CROPS[id].e} ${CROPS[id].n} · x${kind==="seed"?S.seeds[id]:have(id)}</option>`).join("");$("tab-lab").innerHTML=`<h3>🧪 Laboratório de fusão</h3><p class="hint">Escolha duas frutas ou duas sementes. Não é permitido misturar uma fruta com uma semente. Os dois ingredientes são consumidos em qualquer resultado.</p><label>Tipo<select id="fusionKind"><option value="fruit" ${kind==="fruit"?"selected":""}>🍓 Duas frutas</option><option value="seed" ${kind==="seed"?"selected":""}>🌱 Duas sementes</option></select></label><div class="fusion-selects"><label>Ingrediente A<select id="fusionA">${options}</select></label><label>Ingrediente B<select id="fusionB">${options}</select></label></div><button class="primary" data-a="fuse" ${ids.length<2?"disabled":""}>🧬 Fundir</button><p class="hint">Resultados: falha, semente exata de A, semente exata de B, melhoria acima do valor somado ou híbrida. Ingredientes comuns não podem produzir míticas por melhoria.</p><p>📚 Combinações diferentes descobertas: <b>${S.fusionDiscoveries||0}</b>/100</p><div class="prog"><i style="width:${Math.min(100,S.fusionDiscoveries||0)}%"></i></div>`;$("fusionKind")?.addEventListener("change",renderFusion);}
-  actions.fuse=()=>{if(role==="client"){const kind=$("fusionKind")?.value||"fruit";return sendRoomCommand("fusion",{kind,a:$("fusionA")?.value,b:$("fusionB")?.value});}doFusion();};
+  let nextPetAction=Date.now()+10000;function runPetActions(){if(role==="client"||Date.now()<nextPetAction)return;nextPetAction=Date.now()+10000;let changed=false,farmChanged=false;for(const p of activePets()){const d=PETS.find(x=>x.id===p.kind);if(!d)continue;const last=S.petLastActions[p.id]||0;if(Date.now()-last<10000)continue;S.petLastActions[p.id]=Date.now();const petSkillBoost=1+(S.skills?.petmaster||0)*.05;p.xp=(p.xp||0)+Math.round(10*(1+(rarityRank[d.rarity]||0)*.15)*petSkillBoost);changed=true;const need=100*Math.max(1,p.level||1);if(p.xp>=need){p.xp-=need;p.level=(p.level||1)+1;toast(`✨ ${d.name} subiu para o nível ${p.level}!`);changed=true;}if(d.type==="harvest"){const i=F.t.findIndex(t=>t.crop&&t.stage===3);if(i>=0){animatePetToTile(p,i,"harvest");const t=F.t[i];addItem(t.crop,t.mut,1);S.stats.harvested++;if(t.mut==="giant")S.stats.giantHarvests=(S.stats.giantHarvests||0)+1;S.disc[t.crop+"|"+t.mut]=1;F.t[i]=mkTile();toast(`${d.emoji} ${p.name} recolheu uma fruta pronta!`);farmChanged=true;changed=true;}}else if(d.type==="seed"&&Math.random()<Math.min(.18,.025+(rarityRank[d.rarity]||0)*.01+(S.skills?.petmaster||0)*.003)){const pool=eligibleCrops().filter(c=>(rarityRank[c.r]||0)<=(rarityRank[d.rarity]||0));if(pool.length){const tileIndex=F.t.findIndex(t=>!!t.crop);if(tileIndex>=0)animatePetToTile(p,tileIndex,"seed");const c=rnd(pool);S.seeds[c.id]=(S.seeds[c.id]||0)+1;toast(`${d.emoji} ${p.name} encontrou ${c.n}!`);changed=true;}}else if(d.type==="grow"||d.type==="burst"){const eligible=F.t.map((t,i)=>({t,i})).filter(x=>x.t.crop&&x.t.stage<3);if(eligible.length){const {t,i}=rnd(eligible);animatePetToTile(p,i,"grow");const remain=Math.max(0,t.grow-t.prog),levelBonus=(1+Math.max(0,(p.level||1)-1)*.04)*petSkillBoost,portion=d.type==="burst"?Math.min(.70,.30+(rarityRank[d.rarity]||0)*.045):Math.min(0.12+(rarityRank[d.rarity]||0)*.012,3000/Math.max(1,t.grow));t.prog=Math.min(t.grow,t.prog+Math.max(3000,remain*portion)*levelBonus);if(t.prog>=t.grow){t.stage=3;t.rdy=Date.now();}farmChanged=true;changed=true;}}else if(d.type==="xp"){addXp(5+(rarityRank[d.rarity]||0)*2);changed=true;}else if(d.type==="extra"){const i=F.t.findIndex(t=>t.crop&&t.stage===3);if(i>=0&&Math.random()<Math.min(.55,.12+(rarityRank[d.rarity]||0)*.04+(S.skills?.petmaster||0)*.01)){animatePetToTile(p,i,"extra");const t=F.t[i];addItem(t.crop,t.mut,1);toast(`${d.emoji} ${p.name} encontrou uma fruta extra!`);changed=true;}}else if(d.type==="mutation"){const i=F.t.findIndex(t=>t.crop&&t.stage<3&&t.mut==="normal");if(i>=0&&Math.random()<Math.min(.48,.08+(rarityRank[d.rarity]||0)*.038+(S.skills?.petmaster||0)*.008)){animatePetToTile(p,i,"mutation");F.t[i].mut=rollMut(i);toast(`${d.emoji} ${p.name} ajudou uma planta a sofrer mutação!`);farmChanged=true;changed=true;}}}if(farmChanged){renderFarm();broadcastFarm();}if(changed){updateUI();save();}}
+  setInterval(runPetActions,5000);
+  // ===== Pacotes de vendedor e atualização de coleções =====
   actions.vendorBuy=actions.vendorBuy||(()=>{});actions.evilDeal=actions.evilDeal||(()=>{});
   const handleBeforeVendorPackets=handle;
   handle=function(m){
@@ -1081,40 +1115,54 @@
 
   // ===== Tutorial interativo de primeira visita =====
   const TUTORIAL_STEPS=[
-    ["🌻 Sua fazenda","A fazenda começa em 3×3. Clique em um espaço vazio para plantar a semente selecionada. Clique em uma planta madura para colher."],
-    ["🌱 Sementes e plantio","Compre sementes na Loja, escolha uma na barra abaixo da fazenda e clique no canteiro vazio. O plantio é manual."],
-    ["⏳ Crescimento","Cada planta tem um tempo próprio. Acompanhe o estágio e a barra de crescimento. Irrigadores, clima, habilidades e rebirth podem acelerar o processo."],
-    ["🧺 Colheita e Pegar tudo","Clique numa planta pronta para colher individualmente ou use Pegar tudo para colher todas as plantas maduras. Plantas ainda crescendo não são afetadas."],
-    ["🛍️ Loja e raridades","A Loja mantém abas separadas por raridade e ordena cada aba do menor para o maior preço. Os botões x1, x5, x10 e x25 mostram o total antes da compra."],
-    ["🎒 Mochila","A Mochila guarda frutas colhidas, mutações e sementes. Você pode vender frutas individualmente ou usar Vender tudo."],
-    ["📦 Encomendas","Encomendas pedem frutas específicas e pagam mais que a venda direta. Comprar faltantes verifica frutas, sementes e plantas na horta para não comprar sementes repetidas."],
-    ["🧭 Missões","Missões propõem objetivos de plantio, colheita, mutações, vendas, encomendas, biomas e pets. Resgate as recompensas quando completar os requisitos."],
-    ["🧪 Fertilizantes e oficina","Compre fertilizantes na oficina, escolha o fertilizante e clique numa planta válida para aplicar. Cada item consome uma unidade e mostra o efeito aplicado."],
-    ["💧 Irrigadores","Compre irrigadores na oficina e coloque-os em espaços vazios ou sobre plantas. Eles aceleram o crescimento de plantas próximas."],
-    ["🌳 Habilidades","Você recebe pontos de habilidade ao subir de nível. Cada habilidade tem até 10 níveis e oferece efeitos reais de economia, mutações, crescimento, pets ou encomendas."],
-    ["🗺️ Biomas","Desbloqueie biomas com nível e moedas. Alguns biomas permitem plantar sementes exclusivas e oferecem condições especiais."],
-    ["🌦️ Clima e eventos","Chuva, tempestade, neve, neblina, arco-íris, meteoros e eventos sazonais afetam o crescimento e as mutações. O aviso do topo mostra quando vem o próximo acontecimento."],
-    ["🔥 Fruta em alta","Periodicamente, uma fruta recebe preço de venda aumentado. Veja a fruta em alta no topo ou no painel de Mercado antes de vender."],
-    ["✨ Mutações","Dourada, Arco-íris, Congelada, Elétrica e Gigante mudam a aparência e o valor da fruta. A Gigante vale exatamente 1,50× antes dos outros bônus."],
-    ["🧬 Vendedores itinerantes","O comerciante bom aparece com mais frequência e vende frutas com desconto. Clique no vendedor que aparecer para ver seu estoque."],
-    ["😈 Comerciante maligno","O comerciante maligno oferece uma aposta paga: há 40% de chance de recompensa boa e 60% de chance de uma fruta comum de baixo valor. Leia o risco antes de aceitar."],
-    ["🐾 Pets","Compre ovos, choque pets e equipe-os nos espaços liberados pelo seu nível. Pets podem colher, encontrar sementes, acelerar plantas ou ajudar com mutações."],
-    ["🥚 Ovos e raridades","Existem dez categorias de ovos e pets. Cada ovo favorece sua raridade, mas pode ter chances menores de outras categorias. As probabilidades são exibidas antes da compra."],
-    ["🧪 Laboratório de fusão","Misture duas frutas ou duas sementes do mesmo tipo. Os dois ingredientes são consumidos. O resultado pode falhar, devolver A, devolver B, melhorar acima da soma de valores ou criar uma híbrida."],
-    ["♻️ Rebirth","Rebirth reinicia a temporada: dinheiro, nível, sementes, frutas, plantas, pets, habilidades, encomendas, biomas e expansões são perdidos. Você mantém os rebirths e os bônus permanentes: +3% vendas, +5% XP e +2% crescimento por rebirth."],
-    ["👥 Multiplayer","Digite seu nome antes de criar ou entrar numa sala. O host cria a fazenda compartilhada. Até 10 jogadores podem participar, comprar sementes e colaborar no mesmo progresso."],
-    ["⚙️ Configurações","Ajuste música e efeitos sonoros, volume, animações e tela cheia. Você também pode exportar seu progresso e reabrir este tutorial depois. Boa colheita!"]
+    ["🌻 Sua fazenda","Bem-vindo! Sua fazenda começa pequena. Use as setas do teclado para mover o seletor entre os canteiros e pressione ESPAÇO para plantar ou colher. Você também pode clicar com o mouse."],
+    ["🌱 Sementes e plantio","Compre sementes na Loja, escolha uma na barra da fazenda, posicione o seletor com as setas e pressione ESPAÇO em um canteiro vazio."],
+    ["⏳ Crescimento","Cada planta tem seu próprio tempo. A barra mostra o progresso. Clima, irrigadores, fertilizantes, habilidades e pets podem ajudar no crescimento."],
+    ["🧺 Colheita","Quando a planta estiver madura, selecione o canteiro e pressione ESPAÇO. O botão Pegar tudo recolhe todas as plantas prontas da fazenda."],
+    ["🛍️ Loja e quantidades","A Loja é organizada por raridade e preço. Os botões x1, x5, x10, x15 e x25 mostram a quantidade e o custo total sem se sobrepor."],
+    ["🎒 Mochila","As frutas colhidas ficam na mochila. Na fazenda cooperativa, somente o host pode vender; os demais jogadores podem colher e guardar frutas normalmente."],
+    ["📦 Encomendas","As encomendas pagam mais que a venda direta. Comprar faltantes considera frutas, sementes e plantas que já estão na horta."],
+    ["🧭 Missões","Missões diárias e semanais oferecem objetivos e recompensas. A experiência foi reequilibrada para a progressão ser gradual."],
+    ["🗺️ Biomas","Os biomas aparecem em ordem crescente de nível e custo. Para desbloquear um, você precisa cumprir os dois requisitos exibidos."],
+    ["🌦️ Clima e eventos","Climas e eventos alteram crescimento, mutações e valores. O cronômetro do topo informa quando acontece a próxima mudança."],
+    ["✨ Mutações","Mutações mudam a aparência e o valor das frutas. A mutação Gigante concede uma fruta especial de maior valor."],
+    ["🧙 Comerciante viajante","O vendedor bom oferece frutas por 25% abaixo do valor de referência. As compras têm valor de revenda reduzido para impedir lucro automático."],
+    ["👿 Comerciante das Sombras","A aposta custa exatamente 8.000 moedas. A chance de receber uma fruta de valor superior a 8.000 é de 25%; a chance de fruta comum é de 75%."],
+    ["🐾 Pets e ovos","Compre ovos, choque pets e equipe-os nos espaços liberados pelo seu nível. As habilidades ajudam a colher, encontrar sementes e acelerar plantas."],
+    ["♻️ Rebirth","O rebirth reinicia os itens da temporada e concede bônus permanentes. Os requisitos aumentam gradualmente para não exigir a fazenda máxima no primeiro rebirth."],
+    ["👥 Multiplayer","Digite seu nome antes de criar ou entrar numa sala. O host mantém a fazenda compartilhada, registra compras e vendas e pode expulsar participantes."],
+    ["⚙️ Configurações","Ajuste a música, efeitos sonoros, modo escuro e tela cheia. Cada jogador pode carregar seu próprio player do Spotify no navegador."],
+    ["✅ Tudo pronto!","Você concluiu o guia. As ações de plantio e colheita respondem imediatamente; aproveite a fazenda e construa seu progresso com calma!"]
   ];
-  let tutorialIndex=0;
-  function renderTutorialStep(){const modal=$("tutorialModal"),step=TUTORIAL_STEPS[tutorialIndex];if(!modal||!step)return;$("tutorialStepLabel").textContent=`ETAPA ${tutorialIndex+1} DE ${TUTORIAL_STEPS.length}`;$("tutorialTitle").textContent=step[0];$("tutorialBody").innerHTML=`<p>${step[1]}</p>`;$("tutorialProgress").style.width=`${(tutorialIndex+1)/TUTORIAL_STEPS.length*100}%`;$("tutorialPrev").disabled=tutorialIndex===0;$("tutorialNext").textContent=tutorialIndex===TUTORIAL_STEPS.length-1?"Concluir":"Próximo";}
-  function closeTutorial(completed=true){const modal=$("tutorialModal");modal?.classList.add("hidden");if(completed){S.tutorialSeen=true;save();}}
+  let tutorialIndex=0,tutorialReady=false,tutorialTimer=null,tutorialStartedAt=0;
+  const TUTORIAL_STEP_MS=5000;
+  function renderTutorialStep(){
+    const modal=$("tutorialModal"),step=TUTORIAL_STEPS[tutorialIndex];if(!modal||!step)return;
+    clearInterval(tutorialTimer);tutorialReady=false;tutorialStartedAt=Date.now();
+    $("tutorialStepLabel").textContent=`ETAPA ${tutorialIndex+1} DE ${TUTORIAL_STEPS.length} · aguarde 5 segundos`;
+    $("tutorialTitle").textContent=step[0];$("tutorialBody").innerHTML=`<p>${step[1]}</p>`;
+    $("tutorialProgress").style.width=`${(tutorialIndex+1)/TUTORIAL_STEPS.length*100}%`;
+    $("tutorialPrev").disabled=true;$("tutorialPrev").classList.add("hidden");
+    const next=$("tutorialNext");next.disabled=true;next.textContent="Aguarde 5s...";
+    tutorialTimer=setInterval(()=>{
+      const remaining=Math.max(0,TUTORIAL_STEP_MS-(Date.now()-tutorialStartedAt));
+      $("tutorialStepLabel").textContent=`ETAPA ${tutorialIndex+1} DE ${TUTORIAL_STEPS.length} · ${Math.ceil(remaining/1000)}s`;
+      if(remaining<=0){clearInterval(tutorialTimer);tutorialReady=true;next.disabled=false;next.textContent=tutorialIndex===TUTORIAL_STEPS.length-1?"Concluir tutorial":"Próxima etapa";}
+    },100);
+  }
+  function closeTutorial(completed=false){
+    const modal=$("tutorialModal");
+    if(!completed||!tutorialReady||tutorialIndex!==TUTORIAL_STEPS.length-1){toast("📖 Conclua todas as etapas do tutorial para começar a jogar.");return false;}
+    clearInterval(tutorialTimer);modal?.classList.add("hidden");S.tutorialSeen=true;save();return true;
+  }
   function openTutorial(){const modal=$("tutorialModal");if(!modal)return;tutorialIndex=0;renderTutorialStep();modal.classList.remove("hidden");}
-  $("tutorialNext")?.addEventListener("click",()=>{if(tutorialIndex<TUTORIAL_STEPS.length-1){tutorialIndex++;renderTutorialStep();}else closeTutorial(true);});
-  $("tutorialPrev")?.addEventListener("click",()=>{if(tutorialIndex>0){tutorialIndex--;renderTutorialStep();}});
-  $("tutorialSkip")?.addEventListener("click",()=>closeTutorial(true));
-  $("tutorialClose")?.addEventListener("click",()=>closeTutorial(true));
+  $("tutorialNext")?.addEventListener("click",()=>{
+    if(!tutorialReady){toast("⏳ Aguarde os 5 segundos desta etapa.");return;}
+    if(tutorialIndex<TUTORIAL_STEPS.length-1){tutorialIndex++;renderTutorialStep();}
+    else closeTutorial(true);
+  });
+  document.addEventListener("keydown",event=>{const modal=$("tutorialModal");if(modal&&!modal.classList.contains("hidden")&&event.key==="Escape"){event.preventDefault();event.stopPropagation();}});
   actions.tutorial=()=>openTutorial();
-  // A primeira visita só abre o tutorial depois que todos os sistemas e handlers existem.
-  if(!S.tutorialSeen){setTimeout(()=>{if(!S.tutorialSeen)openTutorial();},1100);}
+  if(!S.tutorialSeen){setTimeout(()=>{if(!S.tutorialSeen)openTutorial();},500);}
 
 })();

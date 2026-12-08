@@ -133,8 +133,6 @@ body.frenzy #fx{opacity:0!important;}
 .crop-icon-wrap{display:inline-flex;align-items:center;justify-content:center;position:relative;width:var(--icon-size);height:var(--icon-size);vertical-align:middle;flex:none}
 .crop-icon-wrap img{width:100%;height:100%;object-fit:contain;display:block}
 .crop-icon-wrap>span{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--icon-size)*.82);pointer-events:none;opacity:0}
-.hybrid-crop-icon{display:inline-flex;width:var(--icon-size);height:var(--icon-size);border-radius:50%;overflow:hidden;vertical-align:middle;background:#fff;box-shadow:0 1px 5px #0002}
-.hybrid-crop-icon span{width:50%;display:grid;place-items:center;font-size:calc(var(--icon-size)*.72);overflow:hidden}
 
 /* V13 onboarding tutorial */
 .tutorial-overlay{position:fixed;inset:0;z-index:10000;background:rgba(9,18,12,.76);display:grid;place-items:center;padding:18px;backdrop-filter:blur(5px)}

@@ -4,13 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#28583a">
-  <title>Grow a Garden 2D — v14.3</title>
-  <link rel="stylesheet" href="style.css?v=14.2">
-  <link rel="stylesheet" href="menu.css?v=14.2">
-  <link rel="stylesheet" href="biomes.css?v=14.2">
-  <link rel="stylesheet" href="animations.css?v=14.2">
-  <link rel="stylesheet" href="theme-cute.css?v=14.3">
-  <link rel="stylesheet" href="theme-dark.css?v=14.3">
+  <title>Grow a Garden 2D — v14.4</title>
+  <link rel="stylesheet" href="style.css?v=14.4">
+  <link rel="stylesheet" href="menu.css?v=14.4">
+  <link rel="stylesheet" href="biomes.css?v=14.4">
+  <link rel="stylesheet" href="animations.css?v=14.4">
+  <link rel="stylesheet" href="theme-cute.css?v=14.4">
+  <link rel="stylesheet" href="theme-dark.css?v=14.4">
+  <link rel="stylesheet" href="theme-v14.4.css?v=14.4">
 </head>
 <body class="w-sun">
   <header>
@@ -42,7 +43,7 @@
         <button data-a="expand" id="expandBtn">🌱 Expandir</button>
         <button id="fsBtn">🖥️ Tela cheia</button>
       </div>
-      <p class="hint farm-hint">Clique em um espaço vazio para plantar. Clique em uma planta madura para colher.</p>
+      <p class="hint farm-hint">🎮 Use as setas para escolher o canteiro e ESPAÇO para plantar ou colher. Também é possível clicar diretamente.</p>
     </section>
 
     <aside>
@@ -64,7 +65,6 @@
             <span class="menu-group-title">📚 Descobertas</span>
             <button data-a="tab" data-tab="book">📖 Enciclopédia</button>
             <button data-a="tab" data-tab="biomes">🗺️ Biomas</button>
-            <button data-a="tab" data-tab="lab">🧪 Laboratório</button>
           </div>
           <div class="menu-group">
             <span class="menu-group-title">🚀 Progressão</span>
@@ -96,7 +96,6 @@
         <div id="tab-biomes" class="tab hidden"></div>
         <div id="tab-workshop" class="tab hidden"></div>
         <div id="tab-missions" class="tab hidden"></div>
-        <div id="tab-lab" class="tab hidden"></div>
 
         <div id="tab-mp" class="tab hidden">
           <h3>👥 Multiplayer cooperativo</h3>
@@ -159,12 +158,12 @@
   </div>
   <div id="tutorialModal" class="tutorial-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle">
     <div class="tutorial-panel">
-      <div class="tutorial-top"><span>🌻 GUIA DO JARDINEIRO</span><button id="tutorialClose" aria-label="Fechar tutorial">✕</button></div>
+      <div class="tutorial-top"><span>🌻 GUIA OBRIGATÓRIO DO JARDINEIRO</span><span class="tutorial-lock">🔒 Não pode ser fechado</span></div>
       <div class="tutorial-progress"><i id="tutorialProgress"></i></div>
       <small id="tutorialStepLabel"></small>
       <h2 id="tutorialTitle">Bem-vindo!</h2>
       <div id="tutorialBody"></div>
-      <div class="tutorial-actions"><button id="tutorialSkip" class="small danger">Pular tutorial</button><span></span><button id="tutorialPrev" class="small">Voltar</button><button id="tutorialNext" class="primary small">Começar</button></div>
+      <div class="tutorial-actions"><span id="tutorialWaitLabel">Cada etapa exige 5 segundos de leitura.</span><button id="tutorialNext" class="primary small" disabled>Começar</button></div>
     </div>
   </div>
   <div id="reveal" class="hidden"></div>
@@ -172,11 +171,11 @@
 
   <audio id="bgMusic" src="assets/audio/relaxed-scene.mp3" preload="metadata" loop></audio>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'"></script>
-  <script src="js/config.js?v=14.3"></script>
-  <script src="js/audio.js?v=14.3"></script>
-  <script src="js/core.js?v=14.3"></script>
-  <script src="js/systems.js?v=14.3"></script>
-  <script src="js/room-enhancements.js?v=14.3"></script>
-  <script src="js/preferences.js?v=14.3"></script>
+  <script src="js/config.js?v=14.4"></script>
+  <script src="js/audio.js?v=14.4"></script>
+  <script src="js/core.js?v=14.4"></script>
+  <script src="js/systems.js?v=14.4"></script>
+  <script src="js/room-enhancements.js?v=14.4"></script>
+  <script src="js/preferences.js?v=14.4"></script>
 </body>
 </html>

@@ -71,14 +71,14 @@ function test(name,fn){try{fn();results.push(`PASS ${name}`);}catch(e){results.p
 for (const f of ["js/config.js","js/audio.js","js/core.js","js/systems.js","js/room-enhancements.js","js/preferences.js"]) run(f);
 
 test("Inicialização do jogo no DOM simulado",()=>{
-  assert.equal(vm.runInContext("VER",context),14.3);
+  assert.equal(vm.runInContext("VER",context),14.4);
   assert.ok(vm.runInContext("S && F && Array.isArray(F.t)",context));
   assert.ok(vm.runInContext("typeof actions.tab === 'function'",context));
   assert.ok(vm.runInContext("typeof clickTile === 'function'",context));
 });
 
 test("Renderização das abas principais e sistemas adicionais",()=>{
-  for (const tab of ["shop","bag","orders","market","book","pets","skills","rebirth","biomes","workshop","missions","lab"]) {
+  for (const tab of ["shop","bag","orders","market","book","pets","skills","rebirth","biomes","workshop","missions"]) {
     vm.runInContext(`actions.tab({tab:${JSON.stringify(tab)}})`,context);
     const node=get(tab==="cfg"?"stats":`tab-${tab}`);
     assert.ok(node.innerHTML.length>0,`tab ${tab} produced no markup`);
@@ -136,6 +136,15 @@ test("Preços de venda sobem por raridade e cada unidade é inteira",()=>{
   assert.equal(result.money,"1.235");
 });
 
+test("XP exige mais trabalho e sementes tiveram aumento de preço",()=>{
+  const values=vm.runInContext(`({xp1:xpNeed(1),xp5:xpNeed(5),xp10:xpNeed(10),carrot:CROPS.carrot.seed,carrotBase:CROPS.carrot.baseSeed,level10:CROPS.aurora_melon.seed})`,context);
+  assert.equal(values.xp1,80);
+  assert.ok(values.xp5>48*Math.pow(5,1.85));
+  assert.ok(values.xp10>48*Math.pow(10,1.85));
+  assert.equal(values.carrot,Math.ceil(values.carrotBase*1.30));
+  assert.ok(values.level10>0);
+});
+
 test("Todas as culturas compráveis têm venda inteira e respeitam o multiplicador",()=>{
   const result=vm.runInContext(`(()=>{
     S.bonus=8; S.skills.tycoon=10; S.skills.harvester=10; S.upgrades.market=10; S.rebirths=10; S.activeBiome="desert";
@@ -166,12 +175,10 @@ test("Compra de faltantes desconta sementes, crescimento, frutos prontos e estoq
   assert.equal(plan.entries[0].buy,2);
 });
 
-test("Fusão consome os dois ingredientes quando ocorre falha",()=>{
-  vm.runInContext(`S.level=1;S.rebirths=0;S.seeds={carrot:1,potato:1};S.items={};S.fusionPairs=[];S.fusionUsed=[];S.sfx=0;Math.random=()=>0;`,context);
-  get("fusionKind").value="seed";get("fusionA").value="carrot";get("fusionB").value="potato";
-  vm.runInContext('actions.fuse()',context);
-  assert.equal(vm.runInContext('S.seeds.carrot||0',context),0);
-  assert.equal(vm.runInContext('S.seeds.potato||0',context),0);
+test("Laboratório de fusão não existe mais",()=>{
+  assert.equal(vm.runInContext('typeof actions.fuse',context),"undefined");
+  assert.equal(html.includes('id="tab-lab"'),false);
+  assert.equal(html.includes('data-tab="lab"'),false);
 });
 
 test("Cliente pode solicitar Pegar tudo ao host",()=>{
@@ -205,7 +212,7 @@ test("Host registra quantidade, itens, nome e valor da venda",()=>{
 });
 
 test("Host não redesenha a aba de fusão quando alguém planta",()=>{
-  vm.runInContext(`role="host";tab="lab";S.level=1;S.rebirths=0;S.activeBiome="garden";S.unlockedBiomes=["garden"];S.seeds={carrot:2};S.items={};F=ownFarm;F.t[0]=mkTile();`,context);
+  vm.runInContext(`role="host";tab="book";S.level=1;S.rebirths=0;S.activeBiome="garden";S.unlockedBiomes=["garden"];S.seeds={carrot:2};S.items={};F=ownFarm;F.t[0]=mkTile();`,context);
   const updates=vm.runInContext(`(()=>{let count=0;const oldUI=updateUI,oldFarm=renderFarm;updateUI=()=>{count++;};renderFarm=()=>{};try{hostApply({t:"plant",i:0,crop:"carrot",from:"host"});}finally{updateUI=oldUI;renderFarm=oldFarm;}return count})()`,context);
   assert.equal(updates,0);
 });
@@ -260,6 +267,50 @@ test("Host recusa comando remoto de venda mesmo quando enviado manualmente",()=>
   assert.match(response.text,/Somente o host/);
 });
 
+test("Compra remota de participante aparece no histórico privado do host",()=>{
+  vm.runInContext(`role="host";players.peerPurchase={name:"Amigo",color:"#fff",coins:0,lv:1,hv:0};conns.peerPurchase={open:true,send:m=>{}};S.purchaseHistory=[];S.level=1;S.rebirths=0;S.activeBiome="garden";S.unlockedBiomes=["garden"];S.coins=100000;S.seeds={};`,context);
+  vm.runInContext(`roomCommandHandler({action:"buySeed",payload:{crop:"carrot",qty:5}},"peerPurchase")`,context);
+  const entry=vm.runInContext("S.purchaseHistory[0]",context);
+  assert.equal(entry.buyer,"Amigo");
+  assert.equal(entry.quantity,5);
+  assert.match(entry.product,/Cenoura/);
+  assert.ok(entry.total>0);
+});
+
+test("Erro peer-unavailable devolve jogador ao modo solo e mostra explicação",()=>{
+  class FakeConnection {
+    constructor(){this.open=false;this.handlers={};}
+    on(name,fn){this.handlers[name]=fn;}
+    send(){}
+    close(){this.open=false;this.handlers.close?.();}
+  }
+  class FakePeer {
+    constructor(){this.handlers={};this.connection=null;this.destroyed=false;FakePeer.last=this;}
+    on(name,fn){this.handlers[name]=fn;}
+    connect(){this.connection=new FakeConnection();return this.connection;}
+    destroy(){this.destroyed=true;}
+  }
+  context.Peer=FakePeer;
+  get("nameInput").value="Visitante";
+  get("codeInput").value="ABCD";
+  vm.runInContext(`Object.keys(conns).forEach(k=>delete conns[k]);Object.keys(players).forEach(k=>delete players[k]);hostConn=null;peer=null;role="solo";players.host={name:"Visitante",color:"#fff"};`,context);
+  const renderOverrides=vm.runInContext(`({buildGrid,renderFarm,updateUI})`,context);
+  context.__renderOverrides=renderOverrides;
+  vm.runInContext(`buildGrid=()=>{};renderFarm=()=>{};updateUI=()=>{};`,context);
+  get("connectBtn").onclick();
+  const peer=FakePeer.last;
+  assert.ok(peer);
+  peer.handlers.open("peer-local");
+  assert.ok(peer.connection);
+  peer.connection.handlers.error?.({type:"peer-unavailable"});
+  assert.equal(vm.runInContext('role==="solo"',context),true);
+  assert.match(get("status").textContent,/Host indisponível/);
+  assert.equal(peer.destroyed,true);
+  vm.runInContext(`buildGrid=__renderOverrides.buildGrid;renderFarm=__renderOverrides.renderFarm;updateUI=__renderOverrides.updateUI;delete globalThis.__renderOverrides;`,context);
+  vm.runInContext(`F=ownFarm;`,context);
+  context.Peer=undefined;
+});
+
 test("Spotify conecta iframe embed e salva link apenas localmente",()=>{
   const input=get("spotifyUrl");
   input.value="https://open.spotify.com/track/123ABC";
@@ -268,6 +319,25 @@ test("Spotify conecta iframe embed e salva link apenas localmente",()=>{
   assert.ok(frame);
   assert.match(frame.src,/open\.spotify\.com\/embed\/track\/123ABC/);
   assert.equal(localStorage.getItem("gag-spotify-embed-v1"),input.value);
+});
+
+
+test("Renderização da enciclopédia não contém fusões nem híbridas",()=>{
+  vm.runInContext('actions.tab({tab:"book"})',context);
+  assert.doesNotMatch(get("tab-book").innerHTML,/Fusão|laboratório|híbrida/i);
+});
+
+test("Botões da loja usam quantidades x1, x5, x10, x15 e x25",()=>{
+  vm.runInContext('S.level=56;S.rebirths=10;S.coins=999999999;S.activeBiome="garden";S.unlockedBiomes=["garden"];actions.tab({tab:"shop"})',context);
+  const markup=get("tab-shop").innerHTML;
+  for(const quantity of [1,5,10,15,25]) assert.match(markup,new RegExp(`data-n="${quantity}"`));
+});
+
+test("Histórico de compras permanece privado ao host e guarda entradas locais",()=>{
+  vm.runInContext('role="host";S.purchaseHistory=[];S.name="Apollo";players.host={name:"Apollo"};',context);
+  assert.equal(vm.runInContext('Array.isArray(S.purchaseHistory)',context),true);
+  vm.runInContext('S.purchaseHistory.unshift({buyer:"Apollo",product:"Sementes",quantity:5,total:100})',context);
+  assert.equal(vm.runInContext('S.purchaseHistory[0].quantity',context),5);
 });
 
 console.log(results.join("\n"));

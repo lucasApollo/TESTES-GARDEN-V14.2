@@ -1,4 +1,4 @@
-/* Grow a Garden 2D v14.3 — permissões, histórico e moderação da sala. */
+/* Grow a Garden 2D v14.4 — permissões, histórico e moderação da sala. */
 (() => {
   "use strict";
 
@@ -18,6 +18,29 @@
     return hostApply({ t: "harvestAll", from: "host" });
   };
 
+  // Compras feitas por jogadores são registradas somente no histórico privado do host.
+  S.purchaseHistory = Array.isArray(S.purchaseHistory) ? S.purchaseHistory : [];
+  let purchaseBuyerOverride=null;
+  let purchaseLoggedByAction=false;
+  function recordPurchase(buyer, product, quantity, total, category="Compra") {
+    if (role !== "host" || !(total > 0)) return;
+    S.purchaseHistory.unshift({id:`${Date.now()}-${Math.random().toString(36).slice(2,8)}`,at:Date.now(),buyer:String(buyer||"Jogador").slice(0,32),product:String(product||category).slice(0,90),category,quantity:Math.max(1,Math.floor(Number(quantity)||1)),total:Math.max(0,Math.round(total))});
+    S.purchaseHistory=S.purchaseHistory.slice(0,120);save();renderHostSalesHistory();
+  }
+  function purchaseInfo(action,payload){
+    const p=payload||{};
+    if(action==="buySeed") {const c=CROPS[String(p.crop||"")];return {product:c?`${c.e} ${c.n} (sementes)`:"Sementes",quantity:Math.max(1,Math.floor(Number(p.qty)||1)),category:"Loja"};}
+    if(action==="vendorBuy") {const c=CROPS[String(p.crop||"")];return {product:c?`${c.e} ${c.n}`:"Fruta do vendedor",quantity:1,category:"Comerciante bom"};}
+    if(action==="evilDeal") return {product:"Aposta do Comerciante das Sombras",quantity:1,category:"Comerciante maligno"};
+    if(action==="pack") return {product:"Semente Misteriosa",quantity:1,category:"Loja"};
+    if(action==="egg") return {product:`Ovo ${String(p.tier||"comum")}`,quantity:1,category:"Pets"};
+    if(action==="biome") return {product:({garden:"Horta Principal",greenhouse:"Estufa",moon:"Horta Lunar",desert:"Deserto Dourado",ocean:"Costa Oceânica",savanna:"Savana Dourada",volcano:"Vale Vulcânico",enchanted:"Floresta Encantada",crystal:"Caverna de Cristal",winter:"Vale Invernal",candy:"Reino dos Doces",sky:"Ilhas Celestes",jungle:"Selva Ancestral",marsh:"Pântano Fantasma"})[String(p.id||"")]||"Bioma",quantity:1,category:"Biomas"};
+    if(action==="structureBuy") return {product:({irrigator:"Irrigador"})[String(p.kind||"")]||"Equipamento",quantity:1,category:"Oficina"};
+    if(action==="fertBuy") return {product:({growth:"Fertilizante de Crescimento",mutation:"Fertilizante de Mutação",harvest:"Fertilizante de Colheita",irrigation:"Fertilizante de Irrigação"})[String(p.type||"")]||"Fertilizante",quantity:Math.max(1,Math.floor(Number(p.qty)||1)),category:"Oficina"};
+    if(action==="upgrade") return {product:`Melhoria ${String(p.which||"")}`,quantity:1,category:"Melhorias"};
+    if(action==="buyOrder") return {product:"Itens faltantes de encomenda",quantity:Math.max(1,Math.floor(Number(p.qty)||1)),category:"Encomendas"};
+    return null;
+  }
   // A venda é exclusiva do host tanto na interface quanto na validação do host.
   const previousRoomCommandHandler = roomCommandHandler;
   roomCommandHandler = (message, from) => {
@@ -25,7 +48,12 @@
       reply(from, { t: "roomActionError", text: "Somente o host pode vender frutas nesta sala." });
       return;
     }
+    const before=Number(S.coins)||0, info=purchaseInfo(message?.action,message?.payload);
+    purchaseBuyerOverride=players[from]?.name||"Jogador";purchaseLoggedByAction=false;
     if (typeof previousRoomCommandHandler === "function") previousRoomCommandHandler(message, from);
+    const spent=Math.max(0,before-(Number(S.coins)||0));
+    if(info&&spent>0&&!purchaseLoggedByAction)recordPurchase(purchaseBuyerOverride,info.product,info.quantity,spent,info.category);
+    purchaseBuyerOverride=null;purchaseLoggedByAction=false;
   };
 
   const previousSellKeys = sellKeys;
@@ -94,7 +122,8 @@
       return;
     }
 
-    const history = Array.isArray(S.salesHistory) ? S.salesHistory.slice(0, 30) : [];
+    const history = Array.isArray(S.salesHistory) ? S.salesHistory.slice(0, 25) : [];
+    const purchases = Array.isArray(S.purchaseHistory) ? S.purchaseHistory.slice(0, 25) : [];
     const rows = history.map(entry => {
       const when = new Date(Number(entry.at) || Date.now()).toLocaleString("pt-BR");
       const products = (entry.items || []).map(item =>
@@ -103,7 +132,8 @@
       return `<article class="sale-history-entry"><div class="sale-history-heading"><b>🧾 ${Math.max(0, Number(entry.quantity) || 0)} item(ns) · 💰${money(entry.total || 0)}</b><time>${esc(when)}</time></div><p><b>Vendedor:</b> ${esc(entry.seller || "Host")}</p><p class="sale-history-products">${products || "Itens não detalhados"}</p></article>`;
     }).join("");
 
-    panel.innerHTML = `<h3>🔐 Histórico de vendas — somente host</h3><p class="hint">Mostra quem realizou a venda, a quantidade, os produtos e o valor recebido. As vendas de clientes são bloqueadas.</p>${rows || `<p class="empty-history">Ainda não houve vendas nesta sala.</p>`}`;
+    const purchaseRows=purchases.map(entry=>`<article class="sale-history-entry purchase-history-entry"><div class="sale-history-heading"><b>🛒 ${Math.max(1,Number(entry.quantity)||1)} unidade(s) · −💰${money(entry.total||0)}</b><time>${esc(new Date(Number(entry.at)||Date.now()).toLocaleString("pt-BR"))}</time></div><p><b>Comprador:</b> ${esc(entry.buyer||"Jogador")} · <b>Categoria:</b> ${esc(entry.category||"Compra")}</p><p>${esc(entry.product||"Produto")}</p></article>`).join("");
+    panel.innerHTML = `<h3>🔐 Histórico da sala — somente host</h3><p class="hint">Registra vendas do host e compras de todos os participantes, com nome, produto, quantidade, horário e valor.</p><h4>🛒 Compras</h4>${purchaseRows||`<p class="empty-history">Ainda não houve compras registradas.</p>`}<h4>💰 Vendas</h4>${rows || `<p class="empty-history">Ainda não houve vendas nesta sala.</p>`}`;
   }
 
   const previousRenderPlayers = renderPlayers;
@@ -139,15 +169,10 @@
       try { connection.send({ t: "roomKicked", message: "O host removeu você desta sala." }); } catch (error) { console.warn("Não foi possível enviar o aviso de expulsão.", error); }
     }
     addChat("Sala", "#888", `${player.name} foi removido pelo host`);
-    setTimeout(() => {
-      if (players[id]) {
-        delete players[id];
-        delete book[id];
-        delete conns[id];
-        pushPlayers();
-      }
-      try { connection?.close(); } catch (error) { console.warn("Falha ao fechar a conexão removida.", error); }
-    }, 180);
+    delete players[id]; delete book[id]; delete conns[id]; pendingConns.delete(id);
+    pushPlayers();
+    // Mantém a conexão viva só o suficiente para o aviso de expulsão ser entregue.
+    setTimeout(() => { try { connection?.close(); } catch (error) { console.warn("Falha ao fechar a conexão removida.", error); } }, 250);
   }
   actions.kick = data => kickPlayer(data.id);
 
@@ -162,6 +187,31 @@
     }
     previousHandle(message);
   };
+
+  // Registra também compras iniciadas diretamente pelo host na própria interface.
+  function wrapHostPurchase(actionName, describe) {
+    const beforeAction=actions[actionName];
+    if(typeof beforeAction!=="function")return;
+    actions[actionName]=data=>{
+      if(role!=="host")return beforeAction(data);
+      const before=Number(S.coins)||0;
+      const result=beforeAction(data);
+      const spent=Math.max(0,before-(Number(S.coins)||0));
+      const info=describe(data||{});
+      if(spent>0&&info){recordPurchase(purchaseBuyerOverride||players.host?.name||S.name,info.product,info.quantity,spent,info.category);if(purchaseBuyerOverride)purchaseLoggedByAction=true;}
+      return result;
+    };
+  }
+  wrapHostPurchase("buy",d=>({product:`${CROPS[String(d.c||"")]?.n||"Semente"} (sementes)`,quantity:Math.max(1,Math.floor(Number(d.n)||1)),category:"Loja"}));
+  wrapHostPurchase("vendorBuy",d=>({product:CROPS[String(d.crop||"")]?.n||"Fruta do vendedor",quantity:1,category:"Comerciante bom"}));
+  wrapHostPurchase("evilDeal",()=>({product:"Aposta do Comerciante das Sombras",quantity:1,category:"Comerciante maligno"}));
+  wrapHostPurchase("pack",()=>({product:"Semente Misteriosa",quantity:1,category:"Loja"}));
+  wrapHostPurchase("egg",d=>({product:`Ovo ${String(d.tier||"comum")}`,quantity:1,category:"Pets"}));
+  wrapHostPurchase("biome",d=>({product:({garden:"Horta Principal",greenhouse:"Estufa",moon:"Horta Lunar",desert:"Deserto Dourado",ocean:"Costa Oceânica",savanna:"Savana Dourada",volcano:"Vale Vulcânico",enchanted:"Floresta Encantada",crystal:"Caverna de Cristal",winter:"Vale Invernal",candy:"Reino dos Doces",sky:"Ilhas Celestes",jungle:"Selva Ancestral",marsh:"Pântano Fantasma"})[String(d.id||"")]||"Bioma",quantity:1,category:"Biomas"}));
+  wrapHostPurchase("structureBuy",d=>({product:({irrigator:"Irrigador"})[String(d.k||"")]||"Equipamento",quantity:1,category:"Oficina"}));
+  wrapHostPurchase("fertBuy",d=>({product:({growth:"Fertilizante de Crescimento",mutation:"Fertilizante de Mutação",harvest:"Fertilizante de Colheita",irrigation:"Fertilizante de Irrigação"})[String(d.type||"")]||"Fertilizante",quantity:Math.max(1,Math.floor(Number(d.qty)||1)),category:"Oficina"}));
+  wrapHostPurchase("upg",d=>({product:`Melhoria ${String(d.w||"")}`,quantity:1,category:"Melhorias"}));
+  wrapHostPurchase("buyOrder",d=>({product:"Itens faltantes de encomenda",quantity:Math.max(1,Math.floor(Number(d.qty)||1)),category:"Encomendas"}));
 
   // O botão global de venda não fica disponível aos participantes clientes.
   const previousUpdateHud = updateHud;

@@ -1,18 +1,26 @@
-# Grow a Garden 2D — v14.3
+# Grow a Garden 2D — v14.4
 
-Jogo de fazenda em HTML/CSS/JavaScript, sem etapa de build. Para testar, abra `index.html` com um servidor local (por exemplo, Live Server no VS Code) ou publique a pasta na raiz de um site HTTPS como GitHub Pages.
+Jogo de fazenda em HTML/CSS/JavaScript, sem etapa de build. Abra `index.html` com um servidor local (por exemplo, Live Server no VS Code) ou publique os arquivos na raiz de um site HTTPS como GitHub Pages.
 
-## Novidades v14.3
-- Pegar tudo corrigido para os clientes.
-- Vendas bloqueadas para clientes; apenas host pode vender.
-- Histórico de vendas privado para o host e ferramentas de expulsão de participantes.
-- Atualizações compartilhadas não redesenham a aba de fusão a cada plantio.
-- Modo escuro persistente.
-- Spotify Embed pessoal para faixas, álbuns, artistas e playlists.
+## Novidades v14.4
+- Progressão de níveis mais lenta e custo das sementes/valores de venda ampliados.
+- Loja com quantidades x1, x5, x10, x15 e x25 em grade responsiva.
+- Setas do teclado selecionam o canteiro; Espaço planta ou colhe.
+- Histórico privado do host inclui compras e vendas, com jogador, produto, quantidade, data e valor.
+- Ajustes de desempenho: crescimento em ciclos de 1 segundo, snapshots cooperativos espaçados e ações dos pets agrupadas.
+- Erros de conexão `peer-unavailable` têm mensagem clara e retornam ao modo solo.
+- Biomas organizados em ordem crescente de nível e preço.
+- Tutorial obrigatório: cinco segundos por etapa, sem pular ou fechar.
+- Sistema de fusão removido.
+- Vendedores mantêm a oferta boa com 25% de desconto e a aposta maligna de 8.000 moedas, com 25% de chance de prêmio acima de 8.000.
 
 ## Testes
 - `npm test` — verificações estruturais e smoke tests simulados.
 - `npm run test:structure` — estrutura, CSS, assets e requisitos do projeto.
 - `npm run test:runtime` — simulação do runtime e ações principais.
 
-Para usar o Spotify: procure a faixa ou playlist no Spotify, use Compartilhar > Copiar link, cole o link em Configurações > Seu Spotify e clique em Conectar. O jogo usa o player oficial Spotify Embed; isso não é uma integração OAuth completa da conta. O player é individual por navegador: o jogo não transmite nem sincroniza o áudio de um usuário para os demais. O player pode solicitar autenticação diretamente no Spotify.
+## Spotify
+O Spotify usa o player oficial Embed. Cole um link de faixa, álbum, artista ou playlist em Configurações. Cada navegador toca sua própria seleção; não há transmissão nem sincronização de áudio pela sala. O iframe pode solicitar autenticação diretamente no Spotify.
+
+## Multiplayer
+O multiplayer é P2P via PeerJS. Para validar uma versão de produção, teste uma sala com dois computadores em redes externas. Os testes simulados deste pacote não comprovam conectividade PeerJS real nem substituem uma sessão multiplayer prolongada.
