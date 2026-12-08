@@ -1,23 +1,18 @@
-# Grow a Garden 2D — versão 14.2
+# Grow a Garden 2D — v14.3
 
-Projeto estático em HTML, CSS e JavaScript. Não precisa de etapa de build para abrir localmente ou publicar em hospedagem estática.
+Jogo de fazenda em HTML/CSS/JavaScript, sem etapa de build. Para testar, abra `index.html` com um servidor local (por exemplo, Live Server no VS Code) ou publique a pasta na raiz de um site HTTPS como GitHub Pages.
 
-## Destaques da v14.2
-- Economia de venda progressiva por raridade, de 1,5× (Comum) até 2,5× (Secreta).
-- Valores unitários e saldo sempre inteiros.
-- HUD com alto contraste para saldo, nível, clima e cronômetro, inclusive em biomas escuros.
-- Preserva os sistemas e a identidade visual delicada da v14.1.
-
-## Executar localmente
-1. Extraia o ZIP.
-2. Abra a pasta `grow-a-garden-v14.2` no Visual Studio Code.
-3. Abra `index.html` com uma extensão de servidor local, como Live Server.
+## Novidades v14.3
+- Pegar tudo corrigido para os clientes.
+- Vendas bloqueadas para clientes; apenas host pode vender.
+- Histórico de vendas privado para o host e ferramentas de expulsão de participantes.
+- Atualizações compartilhadas não redesenham a aba de fusão a cada plantio.
+- Modo escuro persistente.
+- Spotify Embed pessoal para faixas, álbuns, artistas e playlists.
 
 ## Testes
-Instale Node.js, execute `npm install` e depois `npm test` na raiz do projeto. Os testes verificam sintaxe, arquivos locais, catálogo, economia e interações simuladas.
+- `npm test` — verificações estruturais e smoke tests simulados.
+- `npm run test:structure` — estrutura, CSS, assets e requisitos do projeto.
+- `npm run test:runtime` — simulação do runtime e ações principais.
 
-## Observação sobre o multiplayer
-O multiplayer usa PeerJS. Uma sessão real entre computadores e redes distintas precisa ser testada com dois navegadores; o teste automatizado local não comprova conectividade externa.
-
-## Salvamento
-A versão 14.2 utiliza a chave `gag-save-v14.2` e inicia uma nova temporada, mantendo o comportamento de reset entre versões adotado pelo projeto. Exporte o progresso antes de atualizar caso deseje guardar uma cópia.
+Para usar o Spotify: procure a faixa ou playlist no Spotify, use Compartilhar > Copiar link, cole o link em Configurações > Seu Spotify e clique em Conectar. O jogo usa o player oficial Spotify Embed; isso não é uma integração OAuth completa da conta. O player é individual por navegador: o jogo não transmite nem sincroniza o áudio de um usuário para os demais. O player pode solicitar autenticação diretamente no Spotify.

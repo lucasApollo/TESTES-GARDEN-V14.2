@@ -1,0 +1,110 @@
+/* Tema escuro opcional — aplicado somente quando body.dark-mode está ativo. */
+body.dark-mode {
+  color-scheme: dark;
+  color: #e8efe9 !important;
+  background: #151c19 !important;
+}
+body.dark-mode header {
+  color: #f1f7f1 !important;
+  background: linear-gradient(120deg, #182b22, #223c2d 65%, #30283d) !important;
+  border-bottom: 1px solid #3a5142;
+}
+body.dark-mode header h1,
+body.dark-mode header .stats,
+body.dark-mode header .stats * { color: #f0f7f0 !important; }
+body.dark-mode main,
+body.dark-mode .farm-wrap,
+body.dark-mode aside { color: #e4ece5 !important; }
+body.dark-mode .card {
+  color: #e6eee7 !important;
+  background: #202a25 !important;
+  border-color: #3b4b41 !important;
+  box-shadow: 0 8px 24px #0004 !important;
+}
+body.dark-mode .card h3,
+body.dark-mode .card h4,
+body.dark-mode .card p,
+body.dark-mode .card label,
+body.dark-mode .card small,
+body.dark-mode .card span,
+body.dark-mode .card b,
+body.dark-mode .hint { color: #dbe7dc !important; }
+body.dark-mode .item,
+body.dark-mode .item:nth-of-type(3n),
+body.dark-mode .menu-drawer .tabs,
+body.dark-mode .menu-group,
+body.dark-mode #tab-pets .pet-rarity-group,
+body.dark-mode #tab-skills .skill-tree-group {
+  color: #e8f0e8 !important;
+  background: #27332c !important;
+  border-color: #405247 !important;
+}
+body.dark-mode .menu-drawer > summary {
+  color: #f5fff6 !important;
+  background: linear-gradient(135deg, #294b37, #3b5d48) !important;
+}
+body.dark-mode .menu-group-title { color: #b5d2bd !important; border-color: #465a4b !important; }
+body.dark-mode .menu-group button,
+body.dark-mode button,
+body.dark-mode .seed {
+  color: #e7f1e8 !important;
+  background: linear-gradient(180deg, #344239, #29362e) !important;
+  border-color: #506657 !important;
+  box-shadow: 0 2px 6px #0003 !important;
+}
+body.dark-mode .menu-group button.on,
+body.dark-mode button.primary,
+body.dark-mode .actions button:first-child,
+body.dark-mode .harvest-all-button,
+body.dark-mode .seed.sel {
+  color: #eaffed !important;
+  background: linear-gradient(180deg, #38674a, #2e573d) !important;
+  border-color: #73a782 !important;
+}
+body.dark-mode button.danger { color: #ffdce1 !important; background: #56343b !important; border-color: #8e5962 !important; }
+body.dark-mode button:disabled { color: #98a59b !important; background: #303a33 !important; border-color: #465148 !important; }
+body.dark-mode input:not([type="checkbox"]):not([type="range"]),
+body.dark-mode select,
+body.dark-mode textarea {
+  color: #edf5ee !important;
+  background: #17211b !important;
+  border-color: #506455 !important;
+}
+body.dark-mode input::placeholder,
+body.dark-mode textarea::placeholder { color: #9bab9e !important; }
+body.dark-mode .status,
+body.dark-mode .chat,
+body.dark-mode #tab-mp #mpExtra,
+body.dark-mode .order-status,
+body.dark-mode .rebirth-boosts,
+body.dark-mode .rebirth-progress { color: #e0ebe1 !important; background: #202d25 !important; border-color: #425448 !important; }
+body.dark-mode .order-status.ready { background: #244a31 !important; color: #d8f5dc !important; }
+body.dark-mode .order-status.blocked { background: #51402b !important; color: #ffebc9 !important; }
+body.dark-mode .modal-panel,
+body.dark-mode .tutorial-panel { color: #eaf2eb !important; background: linear-gradient(180deg, #26332b, #1c2821) !important; border-color: #526456 !important; }
+body.dark-mode .modal-close { color: #eaf2eb !important; background: #3a4b3e !important; }
+body.dark-mode .pill-coins,
+body.dark-mode .pill-level,
+body.dark-mode .pill-weather,
+body.dark-mode .pill-timer,
+body.dark-mode .pill-market { color: #f5fff6 !important; background: #2c4034 !important; border: 1px solid #587560 !important; }
+body.dark-mode .pill-coins b,
+body.dark-mode .pill-level b,
+body.dark-mode #weather,
+body.dark-mode #nextTimerPill { color: #f5fff6 !important; }
+body.dark-mode .host-sales-panel,
+body.dark-mode .sale-history-entry,
+body.dark-mode .spotify-panel { color: #e6efe7 !important; background: #202d25 !important; border-color: #46594b !important; }
+body.dark-mode .sale-history-entry time,
+body.dark-mode .empty-history { color: #b2c2b5 !important; }
+body.dark-mode .spotify-actions a { color: #9ce3ad !important; }
+body.dark-mode .readonly-note { color: #f7e5b5 !important; background: #493e27 !important; border-color: #78633a !important; }
+body.dark-mode .players li,
+body.dark-mode .player-entry { color: #e7f0e8 !important; }
+body.dark-mode #gameArea { border-color: #657c5f !important; }
+body.dark-mode .seedbar .hint { color: #cad8cc !important; }
+body.dark-mode .tab.hidden,
+body.dark-mode .hidden { display: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  body.dark-mode *, body.dark-mode *::before, body.dark-mode *::after { scroll-behavior: auto !important; }
+}

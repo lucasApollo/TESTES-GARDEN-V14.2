@@ -358,8 +358,8 @@ function renderShop(){
   $("tab-shop").innerHTML=h;
 }
 function renderBag(){   const ks=Object.keys(S.items).sort((a,b)=>unitValue(b)-unitValue(a));
-   $("tab-bag").innerHTML=`<h3>🎒 Colheita (${invTotal()})</h3>`+(ks.map(k=>{ const {c,m,x}=parseKey(k), cr=CROPS[c];
-     return `<div class="item"><span>${cropIcon(cr,26)}${MUT[m].i} ${cr.n}${m!=="normal"?" "+MUT[m].n:""} x${S.items[k]}<br><small>${itemFactorLabel(x)} · 💰${money(unitValue(k))} cada</small></span><button class="small" data-a="sell" data-k="${k}">Vender</button></div>`; }).join("")||"<p>Vazia.</p>")+     `<h3>🌰 Sementes</h3>`+(Object.keys(S.seeds).filter(c=>S.seeds[c]>0&&CROPS[c]).map(c=>`${cropIcon(CROPS[c],20)} x${S.seeds[c]}`).join(" &nbsp; ")||"Nenhuma"); }
+   $("tab-bag").innerHTML=`<h3>🎒 Colheita (${invTotal()})</h3>`+(role==="client"?`<p class="readonly-note">🔒 Apenas o host pode vender as frutas desta fazenda compartilhada. Você pode colher normalmente.</p>`:"")+(ks.map(k=>{ const {c,m,x}=parseKey(k), cr=CROPS[c];
+     return `<div class="item"><span>${cropIcon(cr,26)}${MUT[m].i} ${cr.n}${m!=="normal"?" "+MUT[m].n:""} x${S.items[k]}<br><small>${itemFactorLabel(x)} · 💰${money(unitValue(k))} cada</small></span>${role==="client"?"":`<button class="small" data-a="sell" data-k="${k}">Vender</button>`}</div>`; }).join("")||"<p>Vazia.</p>")+     `<h3>🌰 Sementes</h3>`+(Object.keys(S.seeds).filter(c=>S.seeds[c]>0&&CROPS[c]).map(c=>`${cropIcon(CROPS[c],20)} x${S.seeds[c]}`).join(" &nbsp; ")||"Nenhuma"); }
 function renderOrders(){
   const cards=S.orders.map(o=>{
     const ok=Object.entries(o.need).every(([c,q])=>have(c)>=q),payout=orderPayout(o),xp=orderXp(o),plan=orderSeedPlan(o);

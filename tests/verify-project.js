@@ -25,13 +25,13 @@ const html = read("index.html");
 const configSource = read("js/config.js");
 const core = read("js/core.js");
 const systems = read("js/systems.js");
-const scriptFiles = ["js/config.js", "js/audio.js", "js/core.js", "js/systems.js"];
-const cssFiles = ["style.css", "menu.css", "biomes.css", "animations.css", "theme-cute.css"];
+const scriptFiles = ["js/config.js", "js/audio.js", "js/core.js", "js/systems.js", "js/room-enhancements.js", "js/preferences.js"];
+const cssFiles = ["style.css", "menu.css", "biomes.css", "animations.css", "theme-cute.css", "theme-dark.css"];
 
-check("Sintaxe JavaScript dos quatro módulos", () => {
+check("Sintaxe JavaScript dos seis módulos", () => {
   for (const file of scriptFiles) new vm.Script(read(file), { filename: file });
 });
-check("Parsing das cinco folhas CSS", () => {
+check("Parsing das seis folhas CSS", () => {
   for (const file of cssFiles) postcss.parse(read(file), { from: file });
 });
 check("HTML sem IDs duplicados", () => {
@@ -47,14 +47,14 @@ check("Referências locais do HTML existem", () => {
     assert.ok(fs.existsSync(path.join(root, clean)), `missing local reference: ${ref}`);
   }
 });
-check("Versão 14.2 e cache das referências", () => {
-  assert.match(configSource, /VERSION:\s*14\.2/);
-  assert.match(configSource, /gag-save-v14\.2/);
-  assert.match(configSource, /gag-prefs-v14\.2/);
-  assert.match(html, /Grow a Garden 2D — v14\.2/);
-  assert.ok(html.includes("theme-cute.css?v=14.2"));
+check("Versão 14.3 e cache das referências", () => {
+  assert.match(configSource, /VERSION:\s*14\.3/);
+  assert.match(configSource, /gag-save-v14\.3/);
+  assert.match(configSource, /gag-prefs-v14\.3/);
+  assert.match(html, /Grow a Garden 2D — v14\.3/);
+  assert.ok(html.includes("theme-cute.css?v=14.3"));
   for (const f of ["js/config.js", "js/audio.js", "js/core.js", "js/systems.js"]) {
-    assert.ok(html.includes(`${f}?v=14.2`), `missing 14.2 cache tag for ${f}`);
+    assert.ok(html.includes(`${f}?v=14.3`), `missing 14.2 cache tag for ${f}`);
   }
 });
 
@@ -182,6 +182,42 @@ check("Multiplayer exige nome e valida versão/código da sala", () => {
   assert.match(core, /code\.length!==4/);
   assert.match(core, /Number\(m\.version\)!==VER/);
   assert.match(core, /const ROOM_SHARED_KEYS = \[/);
+});
+
+
+check("Multiplayer: colheita total permitida ao cliente e venda bloqueada", () => {
+  const roomUi = read("js/room-enhancements.js");
+  assert.match(roomUi, /actions\.harvestAll\s*=\s*\(\)\s*=>/);
+  assert.match(roomUi, /roomRequest\("harvestAll",\s*\{\}\)/);
+  assert.match(roomUi, /message\?\.action === "sell"/);
+  assert.match(systems, /case "sell": fail\("Somente o host pode vender frutas nesta sala\."\);return;/);
+  assert.match(core, /role==="client"\?""/);
+});
+check("Multiplayer: histórico de vendas e expulsão exclusivos do host", () => {
+  const roomUi = read("js/room-enhancements.js");
+  assert.match(roomUi, /S\.salesHistory\.unshift/);
+  assert.match(roomUi, /Vendedor:/);
+  assert.match(roomUi, /data-a="kick"/);
+  assert.match(roomUi, /roomKicked/);
+});
+check("A publicação do estado compartilhado não redesenha a aba ativa", () => {
+  const block = systems.match(/function publishSharedState\(\)\{([\s\S]*?)\n  \}/);
+  assert.ok(block);
+  assert.match(block[1], /refreshHudAndSeeds\(\)/);
+  assert.doesNotMatch(block[1], /updateUI\(\)/);
+});
+check("Modo escuro opcional é persistido localmente", () => {
+  assert.match(html, /id="darkModeChk"/);
+  assert.ok(fs.existsSync(path.join(root,"theme-dark.css")));
+  assert.match(read("js/preferences.js"), /gag-theme-dark-v1/);
+  assert.match(read("js/preferences.js"), /dark-mode/);
+});
+check("Spotify Embed pessoal valida links e mantém seleção local", () => {
+  assert.match(html, /id="spotifyUrl"/);
+  assert.match(html, /id="spotifyPlayer"/);
+  assert.match(read("js/preferences.js"), /gag-spotify-embed-v1/);
+  assert.match(read("js/preferences.js"), /https:\/\/open\.spotify\.com\/embed/);
+  assert.match(read("js/preferences.js"), /hostname\.toLowerCase\(\) !== "open\.spotify\.com"/);
 });
 
 if (!process.exitCode) console.log(`\n${passed} verificações estáticas/estruturais passaram.`);

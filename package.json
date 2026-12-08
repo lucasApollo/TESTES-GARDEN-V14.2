@@ -1,8 +1,8 @@
 {
   "name": "grow-a-garden-2d",
-  "version": "14.2.0",
+  "version": "14.3.0",
   "private": true,
-  "description": "Testes locais do Grow a Garden 2D; o jogo em si é estático e não exige build.",
+  "description": "Grow a Garden 2D v14.3 — cooperativo, modo escuro e Spotify Embed pessoal.",
   "scripts": {
     "test": "node tests/verify-project.js && node tests/runtime-smoke.js",
     "test:structure": "node tests/verify-project.js",

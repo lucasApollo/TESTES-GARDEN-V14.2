@@ -293,3 +293,27 @@ header .stats .pill .xpbar i { background: linear-gradient(90deg, #71bd83, #9cd7
   header .stats .pill .xpbar { flex-basis: 48px; }
   #nextTimerPill { white-space: normal; }
 }
+
+/* v14.3 — histórico de vendas, participantes e integração pessoal. */
+.player-entry{display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;padding:7px 9px;margin:5px 0;border:1px solid #dce9dc;border-radius:12px;background:#fbfdf9}
+.player-entry-name{min-width:0;overflow-wrap:anywhere;font-size:.82rem;font-weight:650;color:#526b58}
+.kick-player{flex:0 0 auto;min-height:27px;padding:4px 8px;font-size:.72rem}
+.host-label{flex:0 0 auto;padding:3px 7px;border-radius:999px;background:#e5f3e7;color:#477650;font-size:.66rem;font-weight:900;letter-spacing:.04em}
+.host-sales-panel{margin:12px 0;padding:11px;border:1px solid #d9e8d7;border-radius:15px;background:linear-gradient(135deg,#f6fbf3,#fff8f4)}
+.host-sales-panel h3{margin:0 0 5px}
+.sale-history-entry{margin:8px 0;padding:9px;border:1px solid #e0eadf;border-radius:12px;background:#fff}
+.sale-history-heading{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;color:#476d50;font-size:.82rem}
+.sale-history-heading time{color:#829084;font-size:.7rem;font-weight:600}
+.sale-history-entry p{margin:5px 0;font-size:.78rem}
+.sale-history-products{line-height:1.55;color:#617264}
+.empty-history,.readonly-note{padding:8px 10px;border:1px solid #e8dfc7;border-radius:10px;background:#fff9e9;color:#796844;font-size:.8rem}
+.spotify-panel{display:grid;gap:8px;margin:12px 0;padding:12px;border:1px solid #dce9df;border-radius:16px;background:linear-gradient(135deg,#f3faf3,#f9f3fa)}
+.spotify-panel h3{margin:0}
+.spotify-form{display:flex;gap:6px;align-items:stretch}
+.spotify-form input{min-width:0;flex:1}
+.spotify-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.spotify-actions a{color:#39794d;font-size:.8rem;font-weight:750;text-decoration:none}
+.spotify-actions a:hover{text-decoration:underline}
+.spotify-player{min-width:0;overflow:hidden;border-radius:14px}
+.spotify-player iframe{display:block;width:100%;max-width:100%;min-height:152px}
+@media(max-width:520px){.spotify-form{flex-direction:column}.player-entry{align-items:flex-start}.kick-player{align-self:center}}

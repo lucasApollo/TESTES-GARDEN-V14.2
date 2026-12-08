@@ -4,12 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#28583a">
-  <title>Grow a Garden 2D — v14.2</title>
+  <title>Grow a Garden 2D — v14.3</title>
   <link rel="stylesheet" href="style.css?v=14.2">
   <link rel="stylesheet" href="menu.css?v=14.2">
   <link rel="stylesheet" href="biomes.css?v=14.2">
   <link rel="stylesheet" href="animations.css?v=14.2">
-  <link rel="stylesheet" href="theme-cute.css?v=14.2">
+  <link rel="stylesheet" href="theme-cute.css?v=14.3">
+  <link rel="stylesheet" href="theme-dark.css?v=14.3">
 </head>
 <body class="w-sun">
   <header>
@@ -37,7 +38,7 @@
       <div id="petBuddy" class="pet-buddy hidden" aria-label="Pets equipados"></div>
       <div class="actions">
         <button data-a="harvestAll" class="harvest-all-button">🧺 Pegar tudo</button>
-        <button data-a="sellAll">🛒 Vender tudo</button>
+        <button data-a="sellAll" id="sellAllBtn">🛒 Vender tudo</button>
         <button data-a="expand" id="expandBtn">🌱 Expandir</button>
         <button id="fsBtn">🖥️ Tela cheia</button>
       </div>
@@ -109,6 +110,7 @@
           <h3>👨‍🌾 Participantes</h3>
           <ul id="players" class="players"></ul>
           <div id="mpExtra"></div>
+          <section id="hostSalesPanel" class="host-sales-panel hidden" aria-live="polite"></section>
           <div id="chat" class="chat"></div>
           <div class="row"><input id="chatInput" type="text" maxlength="120" placeholder="Mensagem..."><button id="chatBtn" class="small">Enviar</button></div>
           <p class="hint">Todos compartilham saldo, sementes, colheitas, melhorias e canteiro. O host mantém a sala aberta.</p>
@@ -124,6 +126,17 @@
             <small>A música começa após o primeiro clique ou toque, conforme as regras do navegador.</small>
           </div>
           <label><input type="checkbox" id="redChk"> ✨ Reduzir animações</label>
+          <label><input type="checkbox" id="darkModeChk"> 🌙 Modo escuro</label>
+          <section class="spotify-panel">
+            <h3>🎧 Seu Spotify</h3>
+            <p class="hint">Cole o link de uma música, álbum ou playlist. Para escolher entre várias músicas, use o link de uma playlist. O Spotify abrirá o próprio player e poderá pedir seu login.</p>
+            <label for="spotifyUrl">Link do Spotify</label>
+            <div class="spotify-form"><input id="spotifyUrl" type="url" placeholder="https://open.spotify.com/playlist/..." autocomplete="url"><button type="button" class="small primary" id="spotifyLoadBtn">Conectar</button></div>
+            <div class="spotify-actions"><a href="https://open.spotify.com/search/" target="_blank" rel="noopener noreferrer">🔎 Escolher música no Spotify</a><button type="button" class="small danger" id="spotifyClearBtn">Desconectar</button></div>
+            <p id="spotifyStatus" class="hint" aria-live="polite">Nenhum player do Spotify conectado neste navegador.</p>
+            <div id="spotifyPlayer" class="spotify-player"></div>
+            <small class="hint">A escolha fica salva apenas neste navegador. Cada jogador ouve sua própria música; o áudio não é compartilhado pela sala.</small>
+          </section>
           <div class="row">
             <button class="small" id="exportBtn">📤 Exportar progresso</button>
             <button class="small" id="importBtn">📥 Importar</button>
@@ -159,9 +172,11 @@
 
   <audio id="bgMusic" src="assets/audio/relaxed-scene.mp3" preload="metadata" loop></audio>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'"></script>
-  <script src="js/config.js?v=14.2"></script>
-  <script src="js/audio.js?v=14.2"></script>
-  <script src="js/core.js?v=14.2"></script>
-  <script src="js/systems.js?v=14.2"></script>
+  <script src="js/config.js?v=14.3"></script>
+  <script src="js/audio.js?v=14.3"></script>
+  <script src="js/core.js?v=14.3"></script>
+  <script src="js/systems.js?v=14.3"></script>
+  <script src="js/room-enhancements.js?v=14.3"></script>
+  <script src="js/preferences.js?v=14.3"></script>
 </body>
 </html>

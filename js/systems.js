@@ -9,7 +9,7 @@
     jobs: [], missions: [], missionDay: "", weeklyMissions: [], missionWeek: "",
     achievements: {}, titles: [], activeTitle: "",
     lastDailySpin: "", roomSeconds: 0, roomRewardsClaimed: 0,
-    visitRequests: [], upgrades:{harvest:0,mutation:0,orders:0,experience:0,irrigation:0,market:0,growth:0,seedSaver:0,packLuck:0,seedBonus:0,fertilizerSaver:0,weatherBoost:0}, rebirthShards:0
+    visitRequests: [], salesHistory: [], upgrades:{harvest:0,mutation:0,orders:0,experience:0,irrigation:0,market:0,growth:0,seedSaver:0,packLuck:0,seedBonus:0,fertilizerSaver:0,weatherBoost:0}, rebirthShards:0
   };
   for (const [k,v] of Object.entries(EXTRA_DEFAULTS)) {
     if (S[k] === undefined || S[k] === null) S[k] = v === null ? null : (Array.isArray(v) ? [...v] : (typeof v === "object" ? {...v} : v));
@@ -820,7 +820,7 @@
     if(role!=="host")return;
     for(const id of Object.keys(players))players[id]=Object.assign(players[id],{coins:S.coins,lv:S.level,hv:S.stats.harvested});
     players.host=Object.assign(players.host||{name:S.name,color:S.color},{coins:S.coins,lv:S.level,hv:S.stats.harvested});
-    broadcastFarm();pushPlayers();save();updateUI();
+    broadcastFarm();pushPlayers();save();refreshHudAndSeeds();
   }
   function capturePersonalRoomState(){
     personalRoomBackup={state:cloneData(S),farm:cloneData(ownFarm)};
@@ -841,7 +841,7 @@
       switch(message.action){
         case "buySeed": if(!buySeed(String(p.crop||""),Math.max(1,Math.min(25,Math.floor(Number(p.qty)||1))))){fail("A compra não foi concluída. Confira saldo, nível, rebirth e bioma.");return;}break;
         case "harvestAll": hostApply({t:"harvestAll",from});break;
-        case "sell": {const keys=Array.isArray(p.keys)?p.keys.filter(k=>typeof k==="string").slice(0,100):[];if(!keys.length){fail("Nenhum produto foi selecionado.");return;}sellKeys(keys);break;}
+        case "sell": fail("Somente o host pode vender frutas nesta sala.");return;
         case "pack": packRevealTarget=from; openPack();break;
         case "fusion": doFusion(String(p.kind||"fruit"),String(p.a||""),String(p.b||""),from);break;
         case "upgrade": {const k=String(p.which||"");if(!["speed","bonus",...Object.keys(EXTRA_UPGRADES)].includes(k)){fail("Melhoria inválida.");return;}if(!buyUpgrade(k)){fail("Saldo insuficiente ou melhoria no máximo.");return;}break;}

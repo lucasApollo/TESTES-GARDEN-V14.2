@@ -48,6 +48,7 @@ const document = {
 const storage = new Map();
 const localStorage = {getItem:k=>storage.has(k)?storage.get(k):null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)};
 let randomCursor = .137;
+const timerQueue = [];
 const math = Object.create(Math); math.random = () => { randomCursor = (randomCursor + .371) % 1; return randomCursor; };
 const window = {addEventListener(){},removeEventListener(){},document,localStorage,navigator:{userAgent:"mock-runtime"}};
 const context = {
@@ -55,7 +56,7 @@ const context = {
   location:{href:"file:///index.html",reload(){}}, navigator:window.navigator,
   confirm:()=>false, alert(){}, prompt:()=>null,
   addEventListener(){}, removeEventListener(){},
-  setTimeout:()=>1, clearTimeout(){}, setInterval:()=>1, clearInterval(){},
+  setTimeout:(fn)=>{timerQueue.push(fn);return timerQueue.length;}, clearTimeout(){}, setInterval:()=>1, clearInterval(){},
   requestAnimationFrame:()=>1, cancelAnimationFrame(){},
   Blob, URL, FileReader:class { readAsText(){} },
   Math:math, Date, JSON, Map, Set, WeakMap, Promise,
@@ -67,10 +68,10 @@ function run(file){ vm.runInContext(fs.readFileSync(path.join(root,file),"utf8")
 const results=[];
 function test(name,fn){try{fn();results.push(`PASS ${name}`);}catch(e){results.push(`FAIL ${name}: ${e.stack||e.message}`);}}
 
-for (const f of ["js/config.js","js/audio.js","js/core.js","js/systems.js"]) run(f);
+for (const f of ["js/config.js","js/audio.js","js/core.js","js/systems.js","js/room-enhancements.js","js/preferences.js"]) run(f);
 
 test("Inicialização do jogo no DOM simulado",()=>{
-  assert.equal(vm.runInContext("VER",context),14.2);
+  assert.equal(vm.runInContext("VER",context),14.3);
   assert.ok(vm.runInContext("S && F && Array.isArray(F.t)",context));
   assert.ok(vm.runInContext("typeof actions.tab === 'function'",context));
   assert.ok(vm.runInContext("typeof clickTile === 'function'",context));
@@ -171,6 +172,102 @@ test("Fusão consome os dois ingredientes quando ocorre falha",()=>{
   vm.runInContext('actions.fuse()',context);
   assert.equal(vm.runInContext('S.seeds.carrot||0',context),0);
   assert.equal(vm.runInContext('S.seeds.potato||0',context),0);
+});
+
+test("Cliente pode solicitar Pegar tudo ao host",()=>{
+  const sent=vm.runInContext(`(()=>{let packet=null;role="client";hostConn={open:true,send:m=>packet=m};actions.harvestAll();return packet})()`,context);
+  assert.equal(sent.t,"roomCommand");
+  assert.equal(sent.action,"harvestAll");
+});
+
+test("Host recebe pedido de Pegar tudo e executa a colheita compartilhada",()=>{
+  const msg=vm.runInContext(`(()=>{let received=null;role="host";players.peerHarvest={name:"Amigo"};const old=hostApply;hostApply=m=>{received=m;};roomCommandHandler({action:"harvestAll",payload:{}},"peerHarvest");hostApply=old;return received})()`,context);
+  assert.equal(msg.t,"harvestAll");
+  assert.equal(msg.from,"peerHarvest");
+});
+
+test("Cliente não consegue vender pelo botão local",()=>{
+  vm.runInContext(`role="client";S.items={"carrot|normal|1.00":2};`,context);
+  const before=vm.runInContext("S.stats.sold",context);
+  vm.runInContext(`actions.sellAll()`,context);
+  assert.equal(vm.runInContext("S.stats.sold",context),before);
+  assert.equal(vm.runInContext('S.items["carrot|normal|1.00"]',context),2);
+});
+
+test("Host registra quantidade, itens, nome e valor da venda",()=>{
+  vm.runInContext(`role="host";S.name="Apollo";players.host={name:"Apollo",color:"#fff"};S.salesHistory=[];S.items={"carrot|normal|1.00":2,"potato|normal|1.00":1};S.stats.sold=0;S.coins=100;`,context);
+  vm.runInContext(`sellKeys(["carrot|normal|1.00","potato|normal|1.00"])`,context);
+  const record=vm.runInContext("S.salesHistory[0]",context);
+  assert.equal(record.seller,"Apollo");
+  assert.equal(record.quantity,3);
+  assert.equal(record.items.length,2);
+  assert.ok(record.total>0);
+});
+
+test("Host não redesenha a aba de fusão quando alguém planta",()=>{
+  vm.runInContext(`role="host";tab="lab";S.level=1;S.rebirths=0;S.activeBiome="garden";S.unlockedBiomes=["garden"];S.seeds={carrot:2};S.items={};F=ownFarm;F.t[0]=mkTile();`,context);
+  const updates=vm.runInContext(`(()=>{let count=0;const oldUI=updateUI,oldFarm=renderFarm;updateUI=()=>{count++;};renderFarm=()=>{};try{hostApply({t:"plant",i:0,crop:"carrot",from:"host"});}finally{updateUI=oldUI;renderFarm=oldFarm;}return count})()`,context);
+  assert.equal(updates,0);
+});
+
+test("Spotify aceita link de playlist e rejeita domínios falsos",()=>{
+  const valid=vm.runInContext(`window.GAGPreferences.parseSpotifyLink("https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M")`,context);
+  const invalid=vm.runInContext(`window.GAGPreferences.parseSpotifyLink("https://open.spotify.fake/track/123")`,context);
+  assert.equal(valid.type,"playlist");
+  assert.equal(valid.id,"37i9dQZF1DXcBWIGoYBM5M");
+  assert.equal(invalid,null);
+});
+
+test("Modo escuro aplica classe e salva a preferência",()=>{
+  vm.runInContext(`window.GAGPreferences.applyTheme(true)`,context);
+  assert.equal(get("body").classList.contains("dark-mode"),true);
+  assert.equal(localStorage.getItem("gag-theme-dark-v1"),"dark");
+});
+
+test("Painel de vendas fica invisível para clientes e visível só para o host",()=>{
+  vm.runInContext(`role="client";players.peerA={name:"Amigo",coins:10,lv:2,hv:1};renderPlayers()`,context);
+  assert.equal(get("hostSalesPanel").classList.contains("hidden"),true);
+  vm.runInContext(`role="host";renderPlayers()`,context);
+  assert.equal(get("hostSalesPanel").classList.contains("hidden"),false);
+  assert.match(get("players").innerHTML,/Expulsar/);
+});
+
+test("Host consegue expulsar participante e envia aviso antes de fechar conexão",()=>{
+  const sent=[];let closed=false;
+  vm.runInContext(`role="host";players.peerKick={name:"Visitante",coins:10};book.peerKick={cb:0,hc:0,fz:0};conns.peerKick={open:true,send:m=>globalThis.__kickPacket=m,close:()=>globalThis.__kickClosed=true};`,context);
+  const oldConfirm=context.confirm, oldSetTimeout=context.setTimeout;
+  context.confirm=()=>true;
+  context.setTimeout=fn=>{fn();return 1;};
+  try { vm.runInContext(`actions.kick({id:"peerKick"})`,context); } finally { context.confirm=oldConfirm;context.setTimeout=oldSetTimeout; }
+  const packet=vm.runInContext('__kickPacket',context);
+  closed=vm.runInContext('__kickClosed===true',context);
+  assert.equal(packet.t,"roomKicked");
+  assert.equal(closed,true);
+  assert.equal(vm.runInContext('players.peerKick===undefined && conns.peerKick===undefined',context),true);
+});
+
+test("Cliente recebe expulsão e retorna ao modo individual",()=>{
+  const resetCalled=vm.runInContext(`(()=>{let called=false;const old=resetNet;resetNet=()=>{called=true;role="solo";};role="client";handle({t:"roomKicked",message:"Removido pelo host"});resetNet=old;return called})()`,context);
+  assert.equal(resetCalled,true);
+  assert.equal(vm.runInContext('role==="solo"',context),true);
+});
+
+test("Host recusa comando remoto de venda mesmo quando enviado manualmente",()=>{
+  let response=null;
+  vm.runInContext(`role="host";players.peerSale={name:"Tentativa"};conns.peerSale={open:true,send:m=>globalThis.__sellReply=m};roomCommandHandler({action:"sell",payload:{keys:["carrot|normal|1.00"]}},"peerSale")`,context);
+  response=vm.runInContext('__sellReply',context);
+  assert.equal(response.t,"roomActionError");
+  assert.match(response.text,/Somente o host/);
+});
+
+test("Spotify conecta iframe embed e salva link apenas localmente",()=>{
+  const input=get("spotifyUrl");
+  input.value="https://open.spotify.com/track/123ABC";
+  get("spotifyLoadBtn").click();
+  const frame=get("spotifyPlayer").children[0];
+  assert.ok(frame);
+  assert.match(frame.src,/open\.spotify\.com\/embed\/track\/123ABC/);
+  assert.equal(localStorage.getItem("gag-spotify-embed-v1"),input.value);
 });
 
 console.log(results.join("\n"));
