@@ -1,8 +1,8 @@
 {
   "name": "grow-a-garden-2d",
-  "version": "14.4.1",
+  "version": "14.5.0",
   "private": true,
-  "description": "Grow a Garden 2D v14.4 — progressão reequilibrada, teclado, coop e vendedores corrigidos.",
+  "description": "Grow a Garden 2D v14.5 — layout fixo, progressão de XP e fazenda cooperativa otimizada.",
   "scripts": {
     "test": "node tests/verify-project.js && node tests/runtime-smoke.js",
     "test:structure": "node tests/verify-project.js",

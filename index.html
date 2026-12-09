@@ -4,14 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#28583a">
-  <title>Grow a Garden 2D — v14.4</title>
-  <link rel="stylesheet" href="style.css?v=14.4">
-  <link rel="stylesheet" href="menu.css?v=14.4">
-  <link rel="stylesheet" href="biomes.css?v=14.4">
-  <link rel="stylesheet" href="animations.css?v=14.4">
-  <link rel="stylesheet" href="theme-cute.css?v=14.4">
-  <link rel="stylesheet" href="theme-dark.css?v=14.4">
-  <link rel="stylesheet" href="theme-v14.4.css?v=14.4">
+  <title>Grow a Garden 2D — v14.5</title>
+  <link rel="stylesheet" href="style.css?v=14.5">
+  <link rel="stylesheet" href="menu.css?v=14.5">
+  <link rel="stylesheet" href="biomes.css?v=14.5">
+  <link rel="stylesheet" href="animations.css?v=14.5">
+  <link rel="stylesheet" href="theme-cute.css?v=14.5">
+  <link rel="stylesheet" href="theme-dark.css?v=14.5">
+  <link rel="stylesheet" href="theme-v14.5.css?v=14.5">
+  <link rel="stylesheet" href="layout-v14.5.css?v=14.5">
 </head>
 <body class="w-sun">
   <header>
@@ -33,7 +34,9 @@
         <div class="fz">🔥 Frenesi <span class="xpbar"><i id="fzfill"></i></span> <small id="fztxt">0/100</small></div>
       </div>
       <div id="seedBar" class="seedbar"></div>
-      <div id="gameArea"></div>
+      <div id="quickGoal" class="quick-goal" aria-live="polite">🎯 Meta de hoje: colha sua primeira planta</div>
+      <div class="farm-viewport" id="farmViewport" aria-label="Área rolável da fazenda"><div id="gameArea"></div></div>
+      <div class="farm-zoom" aria-label="Controles de zoom da fazenda"><span>Zoom</span><button id="farmZoomOut" class="small" type="button" aria-label="Diminuir zoom">−</button><b id="farmZoomLabel">100%</b><button id="farmZoomIn" class="small" type="button" aria-label="Aumentar zoom">+</button><button id="farmZoomFit" class="small" type="button">Ajustar</button><button id="farmPanToggle" class="small" type="button" aria-pressed="false">↔ Mover horta</button></div>
       <button id="randomEvent" class="random-event hidden" type="button"></button>
       <div id="petBuddy" class="pet-buddy hidden" aria-label="Pets equipados"></div>
       <div class="actions">
@@ -127,8 +130,8 @@
           <label><input type="checkbox" id="darkModeChk"> 🌙 Modo escuro</label>
           <section class="spotify-panel">
             <h3>🎧 Seu Spotify</h3>
-            <p class="hint">Cole o link de uma música, álbum ou playlist. Para escolher entre várias músicas, use o link de uma playlist. O Spotify abrirá o próprio player e poderá pedir seu login.</p>
-            <label for="spotifyUrl">Link do Spotify</label>
+            <p class="hint">Cole somente o link de uma música ou de uma playlist do Spotify. A reprodução completa é controlada pelo próprio Spotify e pode exigir login e uma conta com reprodução integral disponível.</p>
+            <label for="spotifyUrl">Link de música ou playlist do Spotify</label>
             <div class="spotify-form"><input id="spotifyUrl" type="url" placeholder="https://open.spotify.com/playlist/..." autocomplete="url"><button type="button" class="small primary" id="spotifyLoadBtn">Conectar</button></div>
             <div class="spotify-actions"><a href="https://open.spotify.com/search/" target="_blank" rel="noopener noreferrer">🔎 Escolher música no Spotify</a><button type="button" class="small danger" id="spotifyClearBtn">Desconectar</button></div>
             <p id="spotifyStatus" class="hint" aria-live="polite">Nenhum player do Spotify conectado neste navegador.</p>
@@ -143,7 +146,7 @@
           <div id="stats"></div>
           <button class="small" data-a="tutorial">📖 Reabrir tutorial completo</button>
           <p class="hint">O salvamento da fazenda fica neste navegador. Você pode exportar uma cópia do progresso antes de atualizar o jogo.</p>
-          <button id="resetBtn" class="small danger">🗑️ Apagar progresso</button>
+          <div class="save-actions"><b id="saveStateLabel">💾 Progresso salvo automaticamente</b><button id="newGameBtn" class="small danger" type="button">🌱 Começar novo jogo</button></div><button id="resetBtn" class="small danger" type="button">🗑️ Apagar progresso</button>
         </div>
       </div>
     </aside>
@@ -162,8 +165,11 @@
       <small id="tutorialStepLabel"></small>
       <h2 id="tutorialTitle">Bem-vindo!</h2>
       <div id="tutorialBody"></div>
-      <div class="tutorial-actions"><span id="tutorialWaitLabel">Cada etapa exige 5 segundos de leitura.</span><button id="tutorialNext" class="primary small" disabled>Começar</button></div>
+      <div class="tutorial-actions"><span id="tutorialWaitLabel">Cada etapa exige 3 segundos de leitura.</span><button id="tutorialNext" class="primary small" disabled>Começar</button></div>
     </div>
+  </div>
+  <div id="newSaveConfirm" class="confirm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="newSaveTitle">
+    <div class="confirm-panel"><h2 id="newSaveTitle">🌱 Começar um novo jogo?</h2><p>Tem certeza de que deseja excluir este save? Seu progresso atual será removido deste navegador e uma fazenda nova será criada. Essa ação não pode ser desfeita.</p><div class="confirm-actions"><button id="cancelNewSave" type="button">Cancelar</button><button id="confirmNewSave" type="button" class="danger">Sim, excluir e começar novo jogo</button></div></div>
   </div>
   <div id="reveal" class="hidden"></div>
   <div id="toast" role="status" aria-live="polite"></div>
@@ -171,11 +177,11 @@
   <audio id="bgMusic" src="assets/audio/relaxed-scene.mp3" preload="metadata" loop></audio>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>window.Peer||document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"><\/script>')</script>
-  <script src="js/config.js?v=14.4"></script>
-  <script src="js/audio.js?v=14.4"></script>
-  <script src="js/core.js?v=14.4"></script>
-  <script src="js/systems.js?v=14.4"></script>
-  <script src="js/room-enhancements.js?v=14.4"></script>
-  <script src="js/preferences.js?v=14.4"></script>
+  <script src="js/config.js?v=14.5"></script>
+  <script src="js/audio.js?v=14.5"></script>
+  <script src="js/core.js?v=14.5"></script>
+  <script src="js/systems.js?v=14.5"></script>
+  <script src="js/room-enhancements.js?v=14.5"></script>
+  <script src="js/preferences.js?v=14.5"></script>
 </body>
 </html>

@@ -151,17 +151,31 @@
     let changed=false;
     for(const m of S.missions){ if(m.type===type&&!m.claimed){ m.progress=Math.min(m.target,(m.progress||0)+amount); changed=true; } }
     if(changed && tab==="missions") renderMissions();
+    updateQuickGoal();
+  }
+  const DAILY_MISSION_TEMPLATES=[
+    {id:"dailyHarvest",type:"harvest",name:"Colheita constante",desc:"Colha 20 plantas hoje.",target:20,reward:650,xp:35,claimed:false},
+    {id:"dailySell",type:"sell",name:"Feira do dia",desc:"Venda 15 frutas hoje.",target:15,reward:700,xp:38,claimed:false},
+    {id:"dailyOrder",type:"order",name:"Cliente satisfeito",desc:"Conclua 1 encomenda.",target:1,reward:850,xp:45,claimed:false},
+    {id:"dailyPlant",type:"plant",name:"Renove a horta",desc:"Plante 12 sementes.",target:12,reward:550,xp:30,claimed:false},
+    {id:"dailyMutations",type:"mutation",name:"Toque especial",desc:"Colha 2 frutas com mutação.",target:2,reward:900,xp:50,claimed:false},
+    {id:"dailyCraft",type:"craft",name:"Pequena produção",desc:"Conclua 1 produção na oficina.",target:1,reward:750,xp:40,claimed:false},
+    {id:"dailyFertilize",type:"fertilize",name:"Solo bem cuidado",desc:"Aplique fertilizante em 2 plantas.",target:2,reward:650,xp:35,claimed:false},
+    {id:"dailyHarvestPlus",type:"harvest",name:"Cesto cheio",desc:"Colha 40 plantas no total.",target:40,reward:1200,xp:65,claimed:false},
+    {id:"dailySellPlus",type:"sell",name:"Comércio ativo",desc:"Venda 30 frutas no total.",target:30,reward:1300,xp:70,claimed:false},
+    {id:"dailyPlantPlus",type:"plant",name:"Plantador dedicado",desc:"Plante 25 sementes no total.",target:25,reward:1000,xp:55,claimed:false}
+  ];
+  function mergeMissionProgress(templates,existing,reset){
+    const previous=new Map((Array.isArray(existing)?existing:[]).map(m=>[m.id,m]));
+    return templates.map(template=>{
+      const old=reset?null:previous.get(template.id);
+      return Object.assign({},template,old?{progress:Math.max(0,Math.min(template.target,Number(old.progress)||0)),claimed:!!old.claimed}:{progress:0,claimed:false});
+    });
   }
   function ensureMissions(){
-    const today=dayKey();
-    if(S.missionDay===today && S.missions.length) return;
+    const today=dayKey(),reset=S.missionDay!==today;
     S.missionDay=today;
-    S.missions=[
-      {id:"dailyHarvest",type:"harvest",name:"Colheita do dia",desc:"Colha 25 plantas.",target:25,progress:0,reward:500,xp:18,claimed:false},
-      {id:"dailySell",type:"sell",name:"Feira movimentada",desc:"Venda 20 produtos.",target:20,progress:0,reward:700,xp:24,claimed:false},
-      {id:"dailyOrder",type:"order",name:"Cliente fiel",desc:"Complete 2 encomendas.",target:2,progress:0,reward:900,xp:30,claimed:false},
-      {id:"dailyPlant",type:"plant",name:"Novas sementes",desc:"Plante 15 sementes.",target:15,progress:0,reward:400,xp:16,claimed:false}
-    ];
+    S.missions=mergeMissionProgress(DAILY_MISSION_TEMPLATES,S.missions,reset);
   }
   ensureMissions();
   function weekKey(){
@@ -170,19 +184,32 @@
     monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
     return `${monday.getFullYear()}-${String(monday.getMonth()+1).padStart(2,"0")}-${String(monday.getDate()).padStart(2,"0")}`;
   }
+  const WEEKLY_MISSION_GROUPS=[
+    {type:"harvest",name:"Colheitas",targets:[250,400,600,850,1100,1400,1750,2100,2500,3000],base:4500,xp:130,prefix:"Grande colheita"},
+    {type:"sell",name:"Vendas",targets:[150,250,400,550,700,900,1100,1350,1650,2000],base:4800,xp:140,prefix:"Mercado da semana"},
+    {type:"order",name:"Encomendas",targets:[10,15,20,25,30,36,42,50,60,75],base:6000,xp:180,prefix:"Clientes exigentes"},
+    {type:"mutation",name:"Mutações",targets:[10,20,30,45,60,80,100,130,160,200],base:6500,xp:190,prefix:"Coleção genética"},
+    {type:"craft",name:"Oficina",targets:[8,12,18,24,30,38,46,55,65,80],base:5200,xp:170,prefix:"Mestre da oficina"},
+    {type:"plant",name:"Plantio",targets:[100,200,350,500,700],base:4000,xp:120,prefix:"Plantador incansável"},
+    {type:"fertilize",name:"Fertilização",targets:[10,20,30,45,60],base:4300,xp:125,prefix:"Solo extraordinário"},
+    {type:"event",name:"Eventos",targets:[5,8,12,16,22],base:5000,xp:150,prefix:"Presença nos eventos"},
+    {type:"visit",name:"Visitas",targets:[3,5,8,12,18],base:3800,xp:110,prefix:"Rede de fazendeiros"}
+  ];
+  // 70 desafios semanais, em níveis progressivos. Os primeiros são exigentes;
+  // os últimos foram pensados para jogadores que mantêm a fazenda ativa por semanas.
+  const WEEKLY_MISSION_TEMPLATES=[];
+  for(const group of WEEKLY_MISSION_GROUPS){
+    group.targets.forEach((target,index)=>{
+      const legacyId=({harvest:"weeklyHarvest",sell:"weeklySell",order:"weeklyOrders",mutation:"weeklyMutations",craft:"weeklyCraft",event:"weeklyEvents",visit:"weeklyVisits"})[group.type];
+      const id=index===0&&legacyId?legacyId:`weekly-${group.type}-${String(index+1).padStart(2,"0")}`;
+      const name=`${group.prefix} ${String(index+1).padStart(2,"0")}`;
+      WEEKLY_MISSION_TEMPLATES.push({id,type:group.type,name,desc:`${group.name}: alcance ${target} nesta semana.`,target,reward:Math.round(group.base*(1+index*.34)),xp:Math.round(group.xp*(1+index*.28)),claimed:false,group:group.name});
+    });
+  }
   function ensureWeeklyMissions(){
-    const key=weekKey();
-    if(S.missionWeek===key && S.weeklyMissions.length) return;
+    const key=weekKey(),reset=S.missionWeek!==key;
     S.missionWeek=key;
-    S.weeklyMissions=[
-      {id:"weeklyHarvest",type:"harvest",name:"Grande colheita",desc:"Colha 250 plantas nesta semana.",target:250,progress:0,reward:5000,xp:150,claimed:false},
-      {id:"weeklySell",type:"sell",name:"Feira da semana",desc:"Venda 100 produtos.",target:100,progress:0,reward:6500,xp:175,claimed:false},
-      {id:"weeklyOrders",type:"order",name:"Fornecedor de confiança",desc:"Complete 8 encomendas.",target:8,progress:0,reward:7000,xp:190,claimed:false},
-      {id:"weeklyMutations",type:"mutation",name:"Colecionador de mutações",desc:"Descubra 10 plantas com mutações.",target:10,progress:0,reward:8500,xp:210,claimed:false},
-      {id:"weeklyCraft",type:"craft",name:"Produção artesanal",desc:"Conclua 5 produções na oficina.",target:5,progress:0,reward:6000,xp:175,claimed:false},
-      {id:"weeklyEvents",type:"event",name:"Caçador de eventos",desc:"Participe de 4 eventos aleatórios.",target:4,progress:0,reward:4500,xp:130,claimed:false},
-      {id:"weeklyVisits",type:"visit",name:"Conheça a comunidade",desc:"Visite 2 fazendas de amigos.",target:2,progress:0,reward:3500,xp:110,claimed:false}
-    ];
+    S.weeklyMissions=mergeMissionProgress(WEEKLY_MISSION_TEMPLATES,S.weeklyMissions,reset);
   }
   ensureWeeklyMissions();
   setInterval(()=>{
@@ -199,14 +226,15 @@
       if(m.type===type&&!m.claimed){m.progress=Math.min(m.target,(m.progress||0)+amount);changed=true;}
     }
     if(changed&&tab==="missions") renderMissions();
+    updateQuickGoal();
   };
 
   // A experiência do pet Coruja e os pontos de habilidade são integrados ao XP atual.
   const addXpBase = addXp;
-  addXp = function(n){
+  addXp = function(n,exact){
     const before=S.level, owl=petLevel("owl")>0;
     // Core addXp já aplica o bônus permanente correto de +5% por rebirth.
-    addXpBase(Math.max(0,Math.round(n*.8*(owl?1.2:1)*(1+(S.activeBiome==="sky"?.08:0)))));
+    addXpBase(exact?n:Math.max(0,Math.round(n*.8*(owl?1.2:1)*(1+(S.activeBiome==="sky"?.08:0)))));
     const gained=S.level-before;
     if(gained>0){ const points=gained*3; S.skillPoints=(S.skillPoints||0)+points; toast(`🌟 Você recebeu ${points} pontos de habilidade!`); }
     checkAchievements();
@@ -529,7 +557,7 @@
     const ks=Object.keys(S.items).sort((a,b)=>unitValue(b)-unitValue(a));
     const crops=(ks.map(k=>{ const {c,m,x}=parseKey(k), cr=CROPS[c]||GOODS[c]; if(!cr)return "";
       return `<div class="item"><span>${cropIcon(cr,26)}${MUT[m].i} ${esc(cr.n)}${m!=="normal"?" "+MUT[m].n:""} x${S.items[k]}<br><small>${itemFactorLabel(x)} · 💰${money(unitValue(k))} cada</small></span><button class="small" data-a="sell" data-k="${k}">Vender</button></div>`; }).join("")||"<p>Vazia.</p>");
-    const seeds=Object.keys(S.seeds).filter(c=>S.seeds[c]>0&&CROPS[c]).sort((a,b)=>CROPS[a].seed-CROPS[b].seed).map(c=>`<div class="item"><span>${cropIcon(CROPS[c],22)} ${esc(CROPS[c].n)} · x${S.seeds[c]}</span><button class="small" data-a="sel" data-c="${c}">Selecionar</button></div>`).join("")||"<p>Nenhuma semente.</p>";
+    const seeds=Object.keys(S.seeds).filter(c=>S.seeds[c]>0&&CROPS[c]).sort((a,b)=>CROPS[a].seed-CROPS[b].seed).map(c=>`<div class="item"><span>${seedIcon(CROPS[c],26)} ${esc(CROPS[c].n)} · x${S.seeds[c]}</span><button class="small" data-a="sel" data-c="${c}">Selecionar</button></div>`).join("")||"<p>Nenhuma semente.</p>";
     const fertilizers=Object.entries(FERTILIZERS).map(([type,f])=>{const count=Number(S.fertilizers?.[type])||0;return count>0?`<div class="item"><span>${f.emoji} <b>${f.name}</b> · x${count}<br><small>${f.desc}</small></span><button class="small" data-a="fertilizerMode" data-type="${type}">Usar</button></div>`:"";}).join("")||"<p>Nenhum fertilizante. Compre na Oficina.</p>";
     $("tab-bag").innerHTML=`<h3>🎒 Colheita (${invTotal()})</h3>${crops}<h3>🌰 Sementes</h3>${seeds}<h3>🧪 Fertilizantes</h3>${fertilizers}`;
   };
@@ -563,14 +591,19 @@
     if(title!==""&&!S.titles.includes(title)){ toast("Você ainda não desbloqueou esse título."); return; }
     S.activeTitle=title; toast(title?`Título equipado: ${title}`:"Título removido."); updateUI(); save();
   }
+  function updateQuickGoal(){
+    const el=$("quickGoal");if(!el)return;
+    const target=(S.missions||[]).find(m=>!m.claimed&&(Number(m.progress)||0)<m.target);
+    el.textContent=target?`🎯 Meta de hoje: ${target.name} · ${Math.min(target.target,Number(target.progress)||0)}/${target.target}`:"🎯 Metas diárias concluídas! Continue evoluindo sua fazenda.";
+  }
   function renderMissions(){
-    const makeMission=m=>`<div class="item"><span><b>${esc(m.name)}</b><br><small>${esc(m.desc)} · ${m.progress}/${m.target}<br>Recompensa: 💰${money(m.reward)} + ${m.xp} XP</small><span class="prog"><i style="width:${Math.min(100,m.progress/m.target*100)}%"></i></span></span><button class="small" data-a="missionClaim" data-id="${m.id}" ${m.claimed||m.progress<m.target?"disabled":""}>${m.claimed?"Resgatada":"Resgatar"}</button></div>`;
+    const makeMission=m=>`<div class="mission-row"><span><b>${esc(m.name)}</b><br><small>${esc(m.desc)} · ${Math.min(m.target,Number(m.progress)||0)}/${m.target}<br>Recompensa: 💰${money(m.reward)} + ${m.xp} XP</small><span class="prog"><i style="width:${Math.min(100,(Number(m.progress)||0)/m.target*100)}%"></i></span></span><button class="small" data-a="missionClaim" data-id="${m.id}" ${m.claimed||m.progress<m.target?"disabled":""}>${m.claimed?"Resgatada":"Resgatar"}</button></div>`;
     const missionHtml=S.missions.map(makeMission).join("");
-    const weeklyHtml=S.weeklyMissions.map(makeMission).join("");
+    const weeklyHtml=WEEKLY_MISSION_GROUPS.map(group=>{const rows=S.weeklyMissions.filter(m=>m.group===group.name);const complete=rows.filter(m=>m.claimed).length;return `<details class="mission-group"><summary>${esc(group.name)} · ${complete}/${rows.length} resgatadas</summary>${rows.map(makeMission).join("")}</details>`;}).join("");
     const ach=ACHIEVEMENTS.map(a=>`<div class="item"><span><b>${S.achievements[a.id]?"🏆":"🔒"} ${a.name}</b><br><small>${a.desc}${S.achievements[a.id]?" · Título: "+a.title:""}</small></span><b>${S.achievements[a.id]?"Concluída":"Pendente"}</b></div>`).join("");
     const titleOptions=["",...S.titles].map(t=>`<option value="${esc(t)}" ${S.activeTitle===t?"selected":""}>${t?"["+esc(t)+"]":"Sem título"}</option>`).join("");
-    $("tab-missions").innerHTML=`<h3>📋 Missões diárias</h3><p class="hint">As missões diárias são renovadas a cada dia.</p>${missionHtml}<h3>🗓️ Missões semanais</h3><p class="hint">As missões semanais são renovadas na segunda-feira. Complete várias para ganhar recompensas maiores.</p>${weeklyHtml}<h3>🎡 Roleta diária</h3><div class="item"><span>Gire uma vez por dia e ganhe moedas, XP, fertilizantes ou sementes.</span><button class="small" data-a="spin" ${S.lastDailySpin===dayKey()?"disabled":""}>${S.lastDailySpin===dayKey()?"Volte amanhã":"Girar grátis"}</button></div><h3>🏆 Conquistas</h3>${ach}<h3>🏷️ Título no chat</h3><div class="item"><span>Escolha um título já desbloqueado.</span><span class="btns"><select id="titleSelect">${titleOptions}</select><button class="small" data-a="titleApply">Aplicar</button></span></div>`;
-    const select=$("titleSelect"); if(select) select.value=S.activeTitle||"";
+    $("tab-missions").innerHTML=`<h3>📋 Missões diárias · ${S.missions.length}</h3><p class="hint">Desafios diários de dificuldade moderada. Renovam-se a cada dia.</p>${missionHtml}<h3>🗓️ Missões semanais · ${S.weeklyMissions.length}</h3><p class="hint">70 desafios bem mais difíceis, separados por categoria e com metas crescentes. Renovam-se na segunda-feira.</p>${weeklyHtml}<h3>🎡 Roleta diária</h3><div class="item"><span>Gire uma vez por dia e ganhe moedas, XP, fertilizantes ou sementes.</span><button class="small" data-a="spin" ${S.lastDailySpin===dayKey()?"disabled":""}>${S.lastDailySpin===dayKey()?"Volte amanhã":"Girar grátis"}</button></div><h3>🏆 Conquistas</h3>${ach}<h3>🏷️ Título no chat</h3><div class="item"><span>Escolha um título já desbloqueado.</span><span class="btns"><select id="titleSelect">${titleOptions}</select><button class="small" data-a="titleApply">Aplicar</button></span></div>`;
+    const select=$("titleSelect"); if(select) select.value=S.activeTitle||"";updateQuickGoal();
   }
   function renderMPExtra(){const el=$("mpExtra");if(!el)return;const list=Object.values(players).map(p=>`<div class="item"><span>👤 ${esc(p.name||"Jogador")} · Nv ${p.lv||1}</span><b>💰${money(S.coins)}</b></div>`).join("");el.innerHTML=`<h3>👥 Participantes da fazenda</h3>${list||"<p class='hint'>Nenhum participante conectado.</p>"}<p class="hint">Todos compartilham o mesmo saldo, inventário e canteiro. A fazenda compartilhada mantém a mesma progressão para todos os participantes.</p>`;}
   const hostApplyBase=hostApply;
@@ -649,6 +682,7 @@
     S.eventDiscoveries=Array.isArray(S.eventDiscoveries)?S.eventDiscoveries:[];
     const key=`${kind}:${label}`;
     if(!S.eventDiscoveries.includes(key)){S.eventDiscoveries.push(key);S.stats.eventsSeen=(S.stats.eventsSeen||0)+1;}
+    if(typeof progressMission==="function")progressMission("event",1);
   }
   function explorerEventDrop(){
     const level=Math.max(0,Number(S.skills?.explorer)||0),chance=Math.min(.30,level*.03);
@@ -1046,37 +1080,63 @@
   ];
   PETS.splice(0,PETS.length,...PETS_V13);
   const PET_TIERS=["common","uncommon","rare","epic","legendary","mythic","celestial","divine","supreme","secret"];
+  const PET_CATALOG_TIERS=[...PET_TIERS,"legends"];
+  RAR.legends=["Legends","#ff6a00"];RAR.primordial=["Primordial","#bd6cff"];RAR.eternal=["Eterno","#e5b84d"];rarityRank.legends=11;
+  const EGG_TIERS=[...PET_TIERS,"primordial","eternal","legends"];
   const EGG_INFO={
     common:{cost:875,level:1,rebirth:0},uncommon:{cost:5625,level:10,rebirth:0},rare:{cost:22500,level:20,rebirth:0},
     epic:{cost:106250,level:30,rebirth:1},legendary:{cost:437500,level:40,rebirth:2},mythic:{cost:1562500,level:50,rebirth:3},
-    celestial:{cost:6250000,level:52,rebirth:6},divine:{cost:18750000,level:53,rebirth:7},supreme:{cost:62500000,level:54,rebirth:8},secret:{cost:187500000,level:55,rebirth:9}
+    celestial:{cost:6250000,level:52,rebirth:6},divine:{cost:10000000,level:53,rebirth:7},supreme:{cost:15000000,level:54,rebirth:8},secret:{cost:20000000,level:55,rebirth:9},
+    primordial:{cost:24000000,level:56,rebirth:9},eternal:{cost:28000000,level:56,rebirth:9},legends:{cost:30000000,level:56,rebirth:9}
   };
   const EGG_ODDS=Object.fromEntries(PET_TIERS.map((egg,i)=>[egg,PET_TIERS.map((pet,j)=>[pet,j===i?70:j<i?18*Math.pow(.45,i-j):3*Math.pow(.16,j-i)])]));
+  EGG_ODDS.primordial=PET_TIERS.map((pet,j)=>[pet,j===9?88:12*Math.pow(.14,9-j)]);
+  EGG_ODDS.eternal=PET_TIERS.map((pet,j)=>[pet,j===9?94:6*Math.pow(.12,9-j)]);
+  EGG_ODDS.legends=[["legends",1]];
+  const ORELHA_CHANCE=[.001,.005,.01,.015,.02,.025,.03,.035,.04,.045,.05,.055];
   function petSlots(){return S.level>=50?5:S.level>=35?4:S.level>=25?3:S.level>=15?2:S.level>=5?1:0;}
   function activePets(){return (S.equippedPets||[]).map(id=>S.pets.find(p=>p.id===id)).filter(Boolean);}
   activePet=function(){return activePets()[0]||null;};
-  petLevel=function(id){return activePets().filter(p=>p.kind===id).reduce((n,p)=>Math.max(n,p.level||1),orelha()?(orelha().level||1)+2:0);};
-  // Raridade LEGENDS, Cachorro Orelha e Ovo 11
-  const ORELHA_CHANCE=[.001,.005,.01,.015,.02,.025,.03,.035,.04,.05,1];
-  RAR.legends=["Legends","#ff6a00"];rarityRank.legends=11;
-  PETS.push({id:"orelha",name:"Cachorro Orelha",emoji:"🐶",rarity:"legends",ability:"Tem as habilidades de todos os pets, em versão mais forte.",type:"all"});
-  PET_TIERS.push("legends");EGG_INFO.legends={cost:15000000,level:1,rebirth:0};EGG_ODDS.legends=[["legends",1]];
   const orelha=()=>activePets().find(p=>p.kind==="orelha");
+  petLevel=function(id){return activePets().filter(p=>p.kind===id).reduce((n,p)=>Math.max(n,p.level||1),orelha()?(orelha().level||1)+2:0);};
+  PETS.push({id:"orelha",name:"Cachorro Orelha",emoji:"🐶",rarity:"legends",ability:"Reúne todas as habilidades dos pets, com atributos superiores.",type:"all"});
   const petFace=d=>d.id==="orelha"?'<span class="orelha">🐶</span>':d.emoji;
-  hatchEgg=function(){if(!S.petEgg||Date.now()<S.petEgg.hatchAt)return;const tier=S.petEgg.tier||"common",rar=Math.random()<ORELHA_CHANCE[PET_TIERS.indexOf(tier)]?"legends":wpick(EGG_ODDS[tier]||EGG_ODDS.common),pool=PETS.filter(p=>p.rarity===rar);if(!pool.length)return;const d=rnd(pool),pet={id:`pet-${Date.now()}-${Math.floor(Math.random()*999999)}`,kind:d.id,name:d.name,level:1,xp:0};S.pets.push(pet);S.petDiscoveries=Array.isArray(S.petDiscoveries)?S.petDiscoveries:[];if(!S.petDiscoveries.includes(d.id))S.petDiscoveries.push(d.id);S.eggRecords=S.eggRecords||{};S.eggRecords[tier]=(S.eggRecords[tier]||0)+1;S.stats.eggsHatched=(S.stats.eggsHatched||0)+1;S.petEgg=null;if(!S.equippedPets.length&&petSlots()>0)S.equippedPets=[pet.id];S.equippedPet=S.equippedPets[0]||null;toast(`${d.emoji} Ovo chocou: ${d.name} (${RAR[rar][0]})!`);beep(1100,.35,"triangle");updateUI();save();};
-  buyEgg=function(tier){const info=EGG_INFO[tier];if(!info)return;if(S.petEgg){toast("Você já tem um ovo incubando.");return;}if(S.level<info.level||(S.rebirths||0)<(info.rebirth||0)){toast(`Esse ovo exige nível ${info.level} e ${info.rebirth||0} rebirth(s).`);return;}if(S.coins<info.cost){toast("Moedas insuficientes.");return;}S.coins-=info.cost;S.petEgg={tier,hatchAt:Date.now()+45000+PET_TIERS.indexOf(tier)*15000};toast(`🥚 Ovo ${RAR[tier][0]} colocado na incubadora!`);updateUI();save();};
+  function eggOrelhaChance(tier){const index=EGG_TIERS.indexOf(tier);return index>=0&&index<ORELHA_CHANCE.length?ORELHA_CHANCE[index]:0;}
+  hatchEgg=function(){
+    if(!S.petEgg||Date.now()<S.petEgg.hatchAt)return;
+    const tier=EGG_INFO[S.petEgg.tier]?S.petEgg.tier:"common";
+    const rar=tier==="legends"?"legends":(Math.random()<eggOrelhaChance(tier)?"legends":wpick(EGG_ODDS[tier]||EGG_ODDS.common));
+    const pool=PETS.filter(p=>p.rarity===rar);if(!pool.length){toast("Não foi possível abrir este ovo. Tente novamente.");return;}
+    const d=rnd(pool),pet={id:`pet-${Date.now()}-${Math.floor(Math.random()*999999)}`,kind:d.id,name:d.name,level:1,xp:0};
+    S.pets.push(pet);S.petDiscoveries=Array.isArray(S.petDiscoveries)?S.petDiscoveries:[];if(!S.petDiscoveries.includes(d.id))S.petDiscoveries.push(d.id);
+    S.eggRecords=S.eggRecords||{};S.eggRecords[tier]=(S.eggRecords[tier]||0)+1;S.stats.eggsHatched=(S.stats.eggsHatched||0)+1;S.petEgg=null;
+    if(!S.equippedPets.length&&petSlots()>0)S.equippedPets=[pet.id];S.equippedPet=S.equippedPets[0]||null;
+    toast(`${d.emoji} Ovo chocou: ${d.name} (${RAR[rar][0]})!`);beep(1100,.35,"triangle");updateUI();save();
+  };
+  buyEgg=function(tier){
+    const info=EGG_INFO[tier];if(!info)return;
+    if(S.petEgg){toast("Você já tem um ovo incubando.");return;}
+    if(S.level<info.level||(S.rebirths||0)<(info.rebirth||0)){toast(`Esse ovo exige nível ${info.level} e ${info.rebirth||0} rebirth(s).`);return;}
+    if(S.coins<info.cost){toast("Moedas insuficientes.");return;}
+    S.coins-=info.cost;S.petEgg={tier,hatchAt:Date.now()+45000+Math.max(0,EGG_TIERS.indexOf(tier))*15000};
+    toast(`🥚 Ovo ${RAR[tier][0]} colocado na incubadora!`);updateUI();save();
+  };
   equipPet=function(id){const set=new Set(S.equippedPets||[]);if(set.has(id))set.delete(id);else{if(!S.pets.some(p=>p.id===id))return;if(set.size>=petSlots()){toast(`Seu nível libera ${petSlots()} espaço(s) de pet.`);return;}set.add(id);}S.equippedPets=[...set];S.equippedPet=S.equippedPets[0]||null;updateUI();save();};
   renderPets=function(){
-    const eggs=PET_TIERS.map(t=>{
-      const v=EGG_INFO[t],weights=EGG_ODDS[t],total=weights.reduce((n,x)=>n+x[1],0);
+    const previouslyOpen=new Set([...document.querySelectorAll("#tab-pets details.egg-probabilities")].filter(el=>el.open).map(el=>el.dataset.eggKey));
+    const eggs=EGG_TIERS.map(t=>{
+      const v=EGG_INFO[t],weights=EGG_ODDS[t]||[],total=weights.reduce((n,x)=>n+x[1],0),chance=eggOrelhaChance(t);
       const odds=weights.map(([rar,w])=>`<div class="egg-odds-row"><span>${RAR[rar][0]}</span><b>${(w/total*100).toFixed(w/total<.001?3:1)}%</b></div>`).join("");
-      return `<div class="item pet-egg-card"><div class="pet-egg-info">🥚 Ovo ${RAR[t][0]}<br><small>Maior chance de ${RAR[t][0].toLowerCase()} · Nv ${v.level} · ${v.rebirth||0} rebirth(s) · ${S.eggRecords?.[t]||0} chocados</small><details class="egg-probabilities"><summary>Ver probabilidades</summary><div class="egg-odds-list">${odds}</div></details></div><button class="small" data-a="egg" data-tier="${t}" ${S.petEgg||S.level<v.level||(S.rebirths||0)<(v.rebirth||0)||S.coins<v.cost?"disabled":""}>💰${money(v.cost)}</button></div>`;
+      const orelhaLine=t==="legends"?`<div class="egg-odds-row egg-orelha-guaranteed"><span>🐶 Cachorro Orelha — garantido</span><b>100%</b></div>`:`<div class="egg-odds-row egg-orelha-row"><span>🐶 Cachorro Orelha</span><b>${(chance*100).toFixed(1)}%</b></div>`;
+      const detailsOpen=previouslyOpen.has(t)?" open":"";
+      const isLegend=t==="legends";
+      return `<article class="item pet-egg-card ${isLegend?"pet-egg-legends":""}"><div class="pet-egg-info"><b>🥚 Ovo ${esc(RAR[t][0])}</b><br><small>${isLegend?"Contém somente o Cachorro Orelha.":`Chance de Cachorro Orelha: ${(chance*100).toFixed(1)}% · Nv ${v.level} · ${v.rebirth||0} rebirth(s)`} · ${S.eggRecords?.[t]||0} chocados</small><details class="egg-probabilities" data-egg-key="${t}"${detailsOpen}><summary>Ver probabilidades</summary><div class="egg-odds-list">${orelhaLine}${isLegend?"":odds}</div></details></div><button class="small" data-a="egg" data-tier="${t}" ${S.petEgg||S.level<v.level||(S.rebirths||0)<(v.rebirth||0)||S.coins<v.cost?"disabled":""}>💰${money(v.cost)}</button></article>`;
     }).join("");
     const active=new Set(S.equippedPets||[]);
-    const list=S.pets.map(p=>{const d=PETS.find(x=>x.id===p.kind)||PETS[0];return `<div class="item"><span>${d.emoji} <b>${esc(p.name)}</b> · Nv ${p.level||1}<br><small>${RAR[d.rarity][0]} · ${d.ability} · XP ${p.xp||0}/${100*Math.max(1,p.level||1)}</small></span><button class="small" data-a="petEquip" data-id="${p.id}">${active.has(p.id)?"Desequipar":"Equipar"}</button></div>`;}).join("");
-    const egg=S.petEgg?`<div class="item"><span>🥚 Incubando ${RAR[S.petEgg.tier][0]}<br><small>${Math.max(0,Math.ceil((S.petEgg.hatchAt-Date.now())/1000))}s</small></span>⏳</div>`:"";
-    const catalog=PET_TIERS.map(t=>{const group=PETS.filter(p=>p.rarity===t);return `<details class="pet-catalog-group"><summary>${RAR[t][0]} · ${group.length} companheiros · ${group.filter(p=>(S.petDiscoveries||[]).includes(p.id)).length} descobertos</summary><div class="pet-catalog-grid">${group.map(p=>`<div class="pet-catalog-card"><span class="pet-catalog-emoji">${petFace(p)}</span><b>${(S.petDiscoveries||[]).includes(p.id)?esc(p.name):"???"}</b><small>${RAR[t][0]}</small><small>${(S.petDiscoveries||[]).includes(p.id)?esc(p.ability):"Descubra em ovos desta raridade ou de ovos superiores."}</small></div>`).join("")}</div></details>`;}).join("");
-    $("tab-pets").innerHTML=`<h3>🐾 Companheiros</h3><p class="hint">31 pets em 11 raridades. Slots: Nv 5=1 · Nv 15=2 · Nv 25=3 · Nv 35=4 · Nv 50=5. Equipados ${active.size}/${petSlots()}. Habilidades são ativadas automaticamente a cada 10 segundos, conforme o tipo de pet.</p>${eggs}${egg}<h4>Seus pets (${S.pets.length})</h4>${list||"<p>Você ainda não tem pets. Abra um ovo para descobrir seu primeiro companheiro.</p>"}<h4>📚 Catálogo de companheiros (31)</h4>${catalog}`;
+    const list=S.pets.map(p=>{const d=PETS.find(x=>x.id===p.kind)||PETS[0];return `<div class="item"><span>${petFace(d)} <b>${esc(p.name)}</b> · Nv ${p.level||1}<br><small>${RAR[d.rarity][0]} · ${esc(d.ability)} · XP ${p.xp||0}/${100*Math.max(1,p.level||1)}</small></span><button class="small" data-a="petEquip" data-id="${esc(p.id)}">${active.has(p.id)?"Desequipar":"Equipar"}</button></div>`;}).join("");
+    const egg=S.petEgg?`<div class="item"><span>🥚 Incubando ${esc(RAR[S.petEgg.tier]?.[0]||S.petEgg.tier)}<br><small>${Math.max(0,Math.ceil((S.petEgg.hatchAt-Date.now())/1000))}s</small></span>⏳</div>`:"";
+    const catalog=PET_CATALOG_TIERS.map(t=>{const group=PETS.filter(p=>p.rarity===t);return `<details class="pet-catalog-group"><summary>${RAR[t][0]} · ${group.length} companheiros · ${group.filter(p=>(S.petDiscoveries||[]).includes(p.id)).length} descobertos</summary><div class="pet-catalog-grid">${group.map(p=>`<div class="pet-catalog-card"><span class="pet-catalog-emoji">${petFace(p)}</span><b>${(S.petDiscoveries||[]).includes(p.id)?esc(p.name):"???"}</b><small>${RAR[t][0]}</small><small>${(S.petDiscoveries||[]).includes(p.id)?esc(p.ability):"Descubra em ovos desta raridade ou de ovos superiores."}</small></div>`).join("")}</div></details>`;}).join("");
+    $("tab-pets").innerHTML=`<h3>🐾 Companheiros</h3><p class="hint">31 pets em 11 raridades. O Cachorro Orelha possui todas as habilidades e um pouco mais de poder. Slots: Nv 5=1 · Nv 15=2 · Nv 25=3 · Nv 35=4 · Nv 50=5. Equipados ${active.size}/${petSlots()}.</p><h4>🥚 Ovos disponíveis</h4>${eggs}${egg}<h4>Seus pets (${S.pets.length})</h4>${list||"<p>Você ainda não tem pets. Abra um ovo para descobrir seu primeiro companheiro.</p>"}<h4>📚 Catálogo de companheiros (${PETS.length})</h4>${catalog}`;
   };
   function renderPetBuddies(){const box=$("petBuddy");if(!box)return;box.innerHTML=activePets().map((p,i)=>{const d=PETS.find(x=>x.id===p.kind)||PETS[0];return `<span class="pet-sprite pet-r-${d.rarity}" style="--pet-index:${i}">${petFace(d)}</span>`;}).join("");box.classList.toggle("hidden",!activePets().length);}
   function animatePetToTile(pet,index,kind="collect"){
@@ -1142,14 +1202,14 @@
     ["✅ Tudo pronto!","Você concluiu o guia. As ações de plantio e colheita respondem imediatamente; aproveite a fazenda e construa seu progresso com calma!"]
   ];
   let tutorialIndex=0,tutorialReady=false,tutorialTimer=null,tutorialStartedAt=0;
-  const TUTORIAL_STEP_MS=5000;
+  const TUTORIAL_STEP_MS=3000;
   function renderTutorialStep(){
     const modal=$("tutorialModal"),step=TUTORIAL_STEPS[tutorialIndex];if(!modal||!step)return;
     clearInterval(tutorialTimer);tutorialReady=false;tutorialStartedAt=Date.now();
-    $("tutorialStepLabel").textContent=`ETAPA ${tutorialIndex+1} DE ${TUTORIAL_STEPS.length} · aguarde 5 segundos`;
+    $("tutorialStepLabel").textContent=`ETAPA ${tutorialIndex+1} DE ${TUTORIAL_STEPS.length} · aguarde 3 segundos`;
     $("tutorialTitle").textContent=step[0];$("tutorialBody").innerHTML=`<p>${step[1]}</p>`;
     $("tutorialProgress").style.width=`${(tutorialIndex+1)/TUTORIAL_STEPS.length*100}%`;
-    const next=$("tutorialNext");next.disabled=true;next.textContent="Aguarde 5s...";
+    const next=$("tutorialNext");next.disabled=true;next.textContent="Aguarde 3s...";
     tutorialTimer=setInterval(()=>{
       const remaining=Math.max(0,TUTORIAL_STEP_MS-(Date.now()-tutorialStartedAt));
       $("tutorialStepLabel").textContent=`ETAPA ${tutorialIndex+1} DE ${TUTORIAL_STEPS.length} · ${Math.ceil(remaining/1000)}s`;
@@ -1163,7 +1223,7 @@
   }
   function openTutorial(){const modal=$("tutorialModal");if(!modal)return;tutorialIndex=0;renderTutorialStep();modal.classList.remove("hidden");}
   $("tutorialNext")?.addEventListener("click",()=>{
-    if(!tutorialReady){toast("⏳ Aguarde os 5 segundos desta etapa.");return;}
+    if(!tutorialReady){toast("⏳ Aguarde os 3 segundos desta etapa.");return;}
     if(tutorialIndex<TUTORIAL_STEPS.length-1){tutorialIndex++;renderTutorialStep();}
     else closeTutorial(true);
   });

@@ -25,12 +25,10 @@
 
   function parseSpotifyLink(raw) {
     const value = String(raw || "").trim();
-    let match = value.match(/^spotify:(track|album|playlist|artist|show|episode):([A-Za-z0-9]+)$/i);
-    if (match) return { type: match[1].toLowerCase(), id: match[2] };
     let url;
     try { url = new URL(value); } catch (error) { return null; }
     if (url.protocol !== "https:" || url.hostname.toLowerCase() !== "open.spotify.com") return null;
-    match = url.pathname.match(/^\/(?:intl-[a-z]{2}\/)?(track|album|playlist|artist|show|episode)\/([A-Za-z0-9]+)\/?$/i);
+    const match = url.pathname.match(/^\/(?:intl-[a-z]{2}\/)?(track|playlist)\/([A-Za-z0-9]+)\/?$/i);
     if (!match) return null;
     return { type: match[1].toLowerCase(), id: match[2] };
   }
@@ -51,7 +49,7 @@
     if (!spotifyPlayer || !spotifyStatus) return false;
     const parsed = parseSpotifyLink(raw);
     if (!parsed) {
-      spotifyStatus.textContent = "Link inválido. Cole um link HTTPS de música, álbum, artista ou playlist do Spotify.";
+      spotifyStatus.textContent = "Link inválido. Cole o link HTTPS de uma música ou playlist do Spotify.";
       return false;
     }
     const theme = document.body.classList.contains("dark-mode") ? 0 : 1;
@@ -60,8 +58,8 @@
     frame.src = embedUrl;
     frame.title = "Player pessoal do Spotify";
     frame.width = "100%";
-    frame.height = ["playlist", "album", "artist", "show"].includes(parsed.type) ? "352" : "152";
-    frame.loading = "lazy";
+    frame.height = parsed.type === "playlist" ? "352" : "152";
+    frame.loading = "eager";
     frame.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
     frame.setAttribute("allowfullscreen", "");
     frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
@@ -69,7 +67,7 @@
     frame.style.borderRadius = "14px";
     spotifyPlayer.textContent = "";
     spotifyPlayer.appendChild(frame);
-    spotifyStatus.textContent = "Player Spotify carregado. Entre na sua conta pelo próprio Spotify, caso seja solicitado.";
+    spotifyStatus.textContent = "Player oficial do Spotify carregado. Use o login e os controles do Spotify para ouvir a faixa completa quando sua conta e a faixa permitirem. O jogo não consegue transformar prévias em reprodução integral nem contornar limitações do Spotify.";
     if (spotifyInput) spotifyInput.value = raw;
     if (save) {
       try { localStorage.setItem(SPOTIFY_KEY, raw); } catch (error) {}

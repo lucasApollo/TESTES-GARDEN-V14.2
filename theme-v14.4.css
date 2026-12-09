@@ -109,3 +109,8 @@ button,.tile{touch-action:manipulation}
  header .pill{font-size:.8rem;padding:4px 8px}
  #gameArea{width:100%!important;gap:3px}
 }
+
+/* pacotinho de semente */
+.seed-pack{display:inline-flex;align-items:flex-end;justify-content:center;width:.9em;height:1.15em;vertical-align:middle;position:relative;border-radius:.1em .1em .18em .18em;border:2px solid var(--pk);background:linear-gradient(var(--pk) 0 24%,#fff6dc 24%);box-sizing:content-box;padding-bottom:.04em}
+.seed-pack::before{content:"";position:absolute;top:.1em;left:12%;right:12%;border-top:2px dashed #fff}
+.seed-pack>span{font-size:.6em;line-height:1.35}

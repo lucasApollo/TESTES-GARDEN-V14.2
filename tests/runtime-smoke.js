@@ -65,13 +65,23 @@ const context = {
 };
 window.window=window; context.globalThis=context; vm.createContext(context);
 function run(file){ vm.runInContext(fs.readFileSync(path.join(root,file),"utf8"),context,{filename:file,timeout:5000}); }
+function runScoped(file, exposure){
+  let source=fs.readFileSync(path.join(root,file),"utf8");
+  const close=source.lastIndexOf("})();");
+  if(close<0)throw new Error(`Não encontrei fechamento de módulo em ${file}`);
+  source=source.slice(0,close)+`\n${exposure}\n`+source.slice(close);
+  vm.runInContext(source,context,{filename:file,timeout:5000});
+}
 const results=[];
 function test(name,fn){try{fn();results.push(`PASS ${name}`);}catch(e){results.push(`FAIL ${name}: ${e.stack||e.message}`);}}
 
-for (const f of ["js/config.js","js/audio.js","js/core.js","js/systems.js","js/room-enhancements.js","js/preferences.js"]) run(f);
+run("js/config.js");run("js/audio.js");run("js/core.js");
+runScoped("js/systems.js",'window.__testPets={ORELHA_CHANCE,EGG_INFO,EGG_ODDS,EGG_TIERS,PETS,PET_CATALOG_TIERS,hatchEgg};');
+runScoped("js/room-enhancements.js",'window.__testTx={txQueue,txIgnoreUntil,txLastRequestAt,txSeenRequests};');
+run("js/preferences.js");
 
 test("Inicialização do jogo no DOM simulado",()=>{
-  assert.equal(vm.runInContext("VER",context),14.4);
+  assert.equal(vm.runInContext("VER",context),14.5);
   assert.ok(vm.runInContext("S && F && Array.isArray(F.t)",context));
   assert.ok(vm.runInContext("typeof actions.tab === 'function'",context));
   assert.ok(vm.runInContext("typeof clickTile === 'function'",context));
@@ -220,8 +230,12 @@ test("Host não redesenha a aba de fusão quando alguém planta",()=>{
 test("Spotify aceita link de playlist e rejeita domínios falsos",()=>{
   const valid=vm.runInContext(`window.GAGPreferences.parseSpotifyLink("https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M")`,context);
   const invalid=vm.runInContext(`window.GAGPreferences.parseSpotifyLink("https://open.spotify.fake/track/123")`,context);
+  const track=vm.runInContext(`window.GAGPreferences.parseSpotifyLink("https://open.spotify.com/track/123ABC")`,context);
+  const album=vm.runInContext(`window.GAGPreferences.parseSpotifyLink("https://open.spotify.com/album/123ABC")`,context);
   assert.equal(valid.type,"playlist");
   assert.equal(valid.id,"37i9dQZF1DXcBWIGoYBM5M");
+  assert.equal(track.type,"track");
+  assert.equal(album,null);
   assert.equal(invalid,null);
 });
 
@@ -264,17 +278,70 @@ test("Host recusa comando remoto de venda mesmo quando enviado manualmente",()=>
   vm.runInContext(`role="host";players.peerSale={name:"Tentativa"};conns.peerSale={open:true,send:m=>globalThis.__sellReply=m};roomCommandHandler({action:"sell",payload:{keys:["carrot|normal|1.00"]}},"peerSale")`,context);
   response=vm.runInContext('__sellReply',context);
   assert.equal(response.t,"roomActionError");
-  assert.match(response.text,/Somente o host/);
+  assert.match(response.text,/pedido de venda pela Mochila/);
 });
 
-test("Compra remota de participante aparece no histórico privado do host",()=>{
-  vm.runInContext(`role="host";players.peerPurchase={name:"Amigo",color:"#fff",coins:0,lv:1,hv:0};conns.peerPurchase={open:true,send:m=>{}};S.purchaseHistory=[];S.level=1;S.rebirths=0;S.activeBiome="garden";S.unlockedBiomes=["garden"];S.coins=100000;S.seeds={};`,context);
-  vm.runInContext(`roomCommandHandler({action:"buySeed",payload:{crop:"carrot",qty:5}},"peerPurchase")`,context);
+test("Compra remota exige aprovação e registra o histórico privado do host",()=>{
+  vm.runInContext(`role="host";players.peerPurchase={name:"Amigo",color:"#fff",coins:0,lv:1,hv:0};conns.peerPurchase={open:true,send:m=>{globalThis.__txBuyReply=m;}};S.purchaseHistory=[];S.level=1;S.rebirths=0;S.activeBiome="garden";S.unlockedBiomes=["garden"];S.coins=100000;S.seeds={};window.__testTx.txLastRequestAt.clear();`,context);
+  vm.runInContext(`roomCommandHandler({action:"transactionRequest",payload:{kind:"buy",requestId:"buy-unique-001",items:[{cropId:"carrot",qty:5}]}},"peerPurchase")`,context);
+  assert.equal(vm.runInContext('window.__testTx.txQueue.size',context),1);
+  const requestId=vm.runInContext('[...window.__testTx.txQueue.keys()][0]',context);
+  const quote=vm.runInContext('window.__testTx.txQueue.get([...window.__testTx.txQueue.keys()][0]).total',context);
+  assert.equal(vm.runInContext('S.seeds.carrot||0',context),0);
+  vm.runInContext(`actions.txAccept({id:${JSON.stringify(requestId)}})`,context);
   const entry=vm.runInContext("S.purchaseHistory[0]",context);
   assert.equal(entry.buyer,"Amigo");
   assert.equal(entry.quantity,5);
   assert.match(entry.product,/Cenoura/);
-  assert.ok(entry.total>0);
+  assert.equal(entry.total,quote);
+  assert.equal(vm.runInContext('S.seeds.carrot',context),5);
+  assert.equal(vm.runInContext('window.__testTx.txQueue.size',context),0);
+  assert.equal(vm.runInContext('__txBuyReply.status',context),'accepted');
+});
+
+test("Venda de vários itens exige aprovação e valida o estoque novamente",()=>{
+  vm.runInContext(`role="host";players.peerSaleReq={name:"Vendedor"};conns.peerSaleReq={open:true,send:m=>{globalThis.__txSaleReply=m;}};S.items={"carrot|normal|1.00":3,"potato|giant|1.50":2};S.coins=100;S.salesHistory=[];window.__testTx.txLastRequestAt.clear();`,context);
+  vm.runInContext(`roomCommandHandler({action:"transactionRequest",payload:{kind:"sell",requestId:"sell-unique-001",items:[{key:"carrot|normal|1.00",qty:2},{key:"potato|giant|1.50",qty:1}]}},"peerSaleReq")`,context);
+  const requestId=vm.runInContext('[...window.__testTx.txQueue.keys()][0]',context);
+  const total=vm.runInContext('window.__testTx.txQueue.get([...window.__testTx.txQueue.keys()][0]).total',context);
+  assert.equal(vm.runInContext('S.items["carrot|normal|1.00"]',context),3);
+  vm.runInContext(`actions.txAccept({id:${JSON.stringify(requestId)}})`,context);
+  assert.equal(vm.runInContext('S.items["carrot|normal|1.00"]',context),1);
+  assert.equal(vm.runInContext('S.items["potato|giant|1.50"]||0',context),1);
+  assert.equal(vm.runInContext('S.salesHistory[0].seller',context),'Vendedor');
+  assert.equal(vm.runInContext('S.salesHistory[0].total',context),total);
+  assert.equal(vm.runInContext('S.coins',context),100+total);
+  assert.equal(vm.runInContext('__txSaleReply.status',context),'accepted');
+});
+
+test("Ignorar por 3 minutos bloqueia somente o jogador selecionado",()=>{
+  vm.runInContext(`role="host";players.ignoreA={name:"A"};players.ignoreB={name:"B"};conns.ignoreA={open:true,send:m=>{globalThis.__ignoreA=m;}};conns.ignoreB={open:true,send:m=>{globalThis.__ignoreB=m;}};window.__testTx.txQueue.clear();window.__testTx.txIgnoreUntil.clear();window.__testTx.txSeenRequests.clear();window.__testTx.txLastRequestAt.clear();S.seeds={};S.coins=100000;`,context);
+  vm.runInContext(`roomCommandHandler({action:"transactionRequest",payload:{kind:"buy",requestId:"ignore-first-A",items:[{cropId:"carrot",qty:1}]}},"ignoreA")`,context);
+  const id=vm.runInContext('[...window.__testTx.txQueue.keys()][0]',context);
+  vm.runInContext(`actions.txIgnore({id:${JSON.stringify(id)}})`,context);
+  vm.runInContext(`window.__testTx.txLastRequestAt.clear();roomCommandHandler({action:"transactionRequest",payload:{kind:"buy",requestId:"ignore-second-A",items:[{cropId:"carrot",qty:1}]}},"ignoreA")`,context);
+  assert.equal(vm.runInContext('__ignoreA.status',context),'ignored');
+  vm.runInContext(`window.__testTx.txLastRequestAt.clear();roomCommandHandler({action:"transactionRequest",payload:{kind:"buy",requestId:"ignore-first-B",items:[{cropId:"carrot",qty:1}]}},"ignoreB")`,context);
+  assert.equal(vm.runInContext('window.__testTx.txQueue.size',context),1);
+  assert.equal(vm.runInContext('window.__testTx.txQueue.values().next().value.from',context),'ignoreB');
+});
+
+test("Solicitações repetidas com o mesmo identificador são rejeitadas",()=>{
+  vm.runInContext(`role="host";players.peerDup={name:"Repetido"};conns.peerDup={open:true,send:m=>{globalThis.__dupReply=m;}};window.__testTx.txQueue.clear();window.__testTx.txSeenRequests.clear();window.__testTx.txLastRequestAt.clear();`,context);
+  const packet=`{action:"transactionRequest",payload:{kind:"buy",requestId:"duplicate-id-001",items:[{cropId:"carrot",qty:1}]}}`;
+  vm.runInContext(`roomCommandHandler(${packet},"peerDup")`,context);
+  const id=vm.runInContext('[...window.__testTx.txQueue.keys()][0]',context);
+  vm.runInContext(`actions.txAccept({id:${JSON.stringify(id)}})`,context);
+  vm.runInContext(`window.__testTx.txLastRequestAt.clear();roomCommandHandler(${packet},"peerDup")`,context);
+  assert.equal(vm.runInContext('window.__testTx.txQueue.size',context),0);
+  assert.equal(vm.runInContext('__dupReply.status',context),'duplicate');
+});
+
+test("Solicitação rejeita quantidade inválida antes de entrar na fila",()=>{
+  vm.runInContext(`role="host";players.peerInvalid={name:"Inválido"};conns.peerInvalid={open:true,send:m=>{globalThis.__invalidReply=m;}};window.__testTx.txQueue.clear();window.__testTx.txLastRequestAt.clear();`,context);
+  vm.runInContext(`roomCommandHandler({action:"transactionRequest",payload:{kind:"buy",requestId:"invalid-qty-001",items:[{cropId:"carrot",qty:-2}]}},"peerInvalid")`,context);
+  assert.equal(vm.runInContext('window.__testTx.txQueue.size',context),0);
+  assert.equal(vm.runInContext('__invalidReply.status',context),'error');
 });
 
 test("Erro peer-unavailable devolve jogador ao modo solo e mostra explicação",()=>{
@@ -338,6 +405,53 @@ test("Histórico de compras permanece privado ao host e guarda entradas locais",
   assert.equal(vm.runInContext('Array.isArray(S.purchaseHistory)',context),true);
   vm.runInContext('S.purchaseHistory.unshift({buyer:"Apollo",product:"Sementes",quantity:5,total:100})',context);
   assert.equal(vm.runInContext('S.purchaseHistory[0].quantity',context),5);
+});
+
+
+test("Tabela XP: cenoura 1+3, batata 2+5, teto 3.000 e taxa até 3×",()=>{
+  const result=vm.runInContext(`(()=>{const all=Object.values(CROPS);const carrot=CROPS.carrot,potato=CROPS.potato;return {carrot:{grow:carrot.grow/1000,plant:carrot.xpPlant,harvest:carrot.xp,total:carrot.xpPlant+carrot.xp,rate:(carrot.xpPlant+carrot.xp)/(carrot.grow/1000)},potato:{grow:potato.grow/1000,plant:potato.xpPlant,harvest:potato.xp,total:potato.xpPlant+potato.xp},max:Math.max(...all.map(c=>c.xpPlant+c.xp)),maxRate:Math.max(...all.map(c=>(c.xpPlant+c.xp)/(c.grow/1000))),count:all.length,table:all.map(c=>({name:c.n,grow:c.grow/1000,plant:c.xpPlant,harvest:c.xp,total:c.xpPlant+c.xp,rate:Number(((c.xpPlant+c.xp)/(c.grow/1000)).toFixed(3))})).sort((a,b)=>a.grow-b.grow)}})()`,context);
+  assert.equal(result.carrot.grow,6);assert.equal(result.carrot.plant,1);assert.equal(result.carrot.harvest,3);assert.equal(result.carrot.total,4);assert.equal(result.carrot.rate,4/6);
+  assert.equal(result.potato.grow,8);assert.equal(result.potato.plant,2);assert.equal(result.potato.harvest,5);assert.equal(result.potato.total,7);
+  assert.equal(result.max,3000);
+  assert.ok(result.maxRate<=result.carrot.rate*3+0.001,`XP/sec máximo ${result.maxRate}, cenoura ${result.carrot.rate}`);
+  assert.ok(Math.max(...result.table.map(x=>x.grow))<=1500);
+  fs.writeFileSync(path.join(root,"TABELA-XP-v14.5.json"),JSON.stringify(result.table,null,2));
+  fs.writeFileSync(path.join(root,"TABELA-XP-v14.5.md"),"# Tabela de XP — Grow a Garden 2D v14.5\n\nXP por plantar + colher; taxa é XP total dividido pelo tempo de crescimento.\n\n| Planta | Tempo (s) | Plantar | Colher | Total | XP/s |\n|---|---:|---:|---:|---:|---:|\n"+result.table.map(x=>`| ${x.name.replace(/\|/g,"/")} | ${x.grow} | ${x.plant} | ${x.harvest} | ${x.total} | ${x.rate} |`).join("\n")+"\n");
+});
+
+test("Há pelo menos 10 missões diárias e exatamente 70 semanais mais difíceis",()=>{
+  const counts=vm.runInContext(`({daily:S.missions.length,weekly:S.weeklyMissions.length,dailyMax:Math.max(...S.missions.map(m=>m.target)),weeklyMin:Math.min(...S.weeklyMissions.map(m=>m.target)),groups:[...new Set(S.weeklyMissions.map(m=>m.group))].length})`,context);
+  assert.ok(counts.daily>=10);
+  assert.equal(counts.weekly,70);
+  assert.ok(counts.groups>=7);
+  const byType=vm.runInContext(`(()=>{const types=[...new Set(S.missions.map(m=>m.type))];return types.map(type=>({type,daily:Math.max(...S.missions.filter(m=>m.type===type).map(m=>m.target)),weekly:Math.min(...S.weeklyMissions.filter(m=>m.type===type).map(m=>m.target))})).filter(x=>Number.isFinite(x.weekly));})()`,context);
+  for(const row of byType)assert.ok(row.weekly>row.daily,`meta semanal de ${row.type} (${row.weekly}) deve superar a diária (${row.daily})`);
+});
+
+test("12 ovos normais têm chances progressivas e Ovo Legends garante Orelha",()=>{
+  const info=vm.runInContext(`({chance:window.__testPets.ORELHA_CHANCE,price:window.__testPets.EGG_INFO.legends.cost,odds:window.__testPets.EGG_ODDS.legends,regular:Object.keys(window.__testPets.EGG_INFO).filter(k=>k!=="legends").length})`,context);
+  assert.deepEqual(Array.from(info.chance),[.001,.005,.01,.015,.02,.025,.03,.035,.04,.045,.05,.055]);
+  assert.equal(info.regular,12);
+  assert.equal(info.price,30000000);
+  assert.equal(info.odds[0][0],"legends");
+  assert.equal(info.odds[0][1],1);
+  vm.runInContext(`S.petEgg={tier:"legends",hatchAt:Date.now()-1000};S.pets=[];window.__testPets.hatchEgg();`,context);
+  assert.equal(vm.runInContext('S.pets.some(p=>p.kind==="orelha")',context),true);
+});
+
+test("Novo jogo: Cancelar preserva save; confirmar apaga só o save e mantém preferências",()=>{
+  storage.set("gag-save",JSON.stringify({coins:54321}));storage.set("gag-save-bak","backup");storage.set("gag-spotify-embed-v1","https://open.spotify.com/track/123ABC");storage.set("gag-theme-dark-v1","dark");
+  vm.runInContext(`role="solo"`,context);
+  get("newGameBtn").click();
+  assert.equal(get("newSaveConfirm").classList.contains("hidden"),false);
+  get("cancelNewSave").click();
+  assert.ok(storage.has("gag-save"));
+  get("newGameBtn").click();
+  get("confirmNewSave").click();
+  assert.equal(storage.has("gag-save"),false);
+  assert.equal(storage.has("gag-save-bak"),false);
+  assert.equal(storage.get("gag-spotify-embed-v1"),"https://open.spotify.com/track/123ABC");
+  assert.equal(storage.get("gag-theme-dark-v1"),"dark");
 });
 
 console.log(results.join("\n"));

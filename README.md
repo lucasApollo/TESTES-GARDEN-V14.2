@@ -1,26 +1,38 @@
-# Grow a Garden 2D — v14.4
+# Grow a Garden 2D — v14.5
 
 Jogo de fazenda em HTML/CSS/JavaScript, sem etapa de build. Abra `index.html` com um servidor local (por exemplo, Live Server no VS Code) ou publique os arquivos na raiz de um site HTTPS como GitHub Pages.
 
-## Novidades v14.4
-- Progressão de níveis mais lenta e custo das sementes/valores de venda ampliados.
-- Loja com quantidades x1, x5, x10, x15 e x25 em grade responsiva.
-- Setas do teclado selecionam o canteiro; Espaço planta ou colhe.
-- Histórico privado do host inclui compras e vendas, com jogador, produto, quantidade, data e valor.
-- Ajustes de desempenho: crescimento em ciclos de 1 segundo, snapshots cooperativos espaçados e ações dos pets agrupadas.
-- Erros de conexão `peer-unavailable` têm mensagem clara e retornam ao modo solo.
-- Biomas organizados em ordem crescente de nível e preço.
-- Tutorial obrigatório: cinco segundos por etapa, sem pular ou fechar.
-- Sistema de fusão removido.
-- Vendedores mantêm a oferta boa com 25% de desconto e a aposta maligna de 8.000 moedas, com 25% de chance de prêmio acima de 8.000.
+## Destaques v14.5
+
+- Layout de viewport fixo: a página não rola; menus, painéis e a área da fazenda têm rolagem interna quando necessário.
+- Layout responsivo para desktop, celular em pé e celular deitado; no retrato, o menu abre sobre a horta sem comprimir a fazenda.
+- Fazendas pequenas ajustam o tabuleiro à largura e altura disponíveis; fazendas grandes usam rolagem interna e zoom.
+- Arrastar sobre canteiros planta/colhe um canteiro de cada vez; o botão “Mover horta” alterna para o gesto de navegação.
+- Timer de crescimento em cada canteiro, aviso de colheitas prontas após ausência e meta diária compacta.
+- Save com chave persistente e migração de versões anteriores. Atualizar o jogo não apaga o progresso.
+- Botão “Começar novo jogo” com confirmação explícita; cancelar preserva o save. A exclusão está bloqueada durante a fazenda compartilhada.
+- XP calculado pelo tempo de espera: cenoura 1+3, batata 2+5, teto de 3.000 XP e taxa máxima de 3× a taxa da cenoura. A tabela completa está em `TABELA-XP-v14.5.md` e `.json`.
+- Expansões graduais a cada cinco níveis: 3×3, 4×4, 5×5, 6×6, 7×7 e assim por diante.
+- Dez missões diárias e setenta semanais, separadas por categoria e com alvos semanais mais exigentes.
+- Encomendas ficam progressivamente mais difíceis e pagam acima da venda individual das mesmas frutas, considerando mutações.
+- 12 ovos normais com chances progressivas do Cachorro Orelha e ovo Legends garantido por 30.000.000 moedas.
+- 105 artes SVG individuais de frutas, com paleta visual por raridade e sem filtros pesados.
+- Compras de sementes e vendas de frutas de clientes exigem aprovação do host; ignorar bloqueia apenas aquele jogador por três minutos. Encomendas não usam aprovação.
+- Expulsão de participantes pelo host, fazenda compartilhada e botão “Pegar tudo” para todos preservados.
+- Modo escuro com contraste revisado, cabeçalho preto e painel de probabilidades dos ovos que mantém o estado aberto nas atualizações.
 
 ## Testes
+
 - `npm test` — verificações estruturais e smoke tests simulados.
-- `npm run test:structure` — estrutura, CSS, assets e requisitos do projeto.
-- `npm run test:runtime` — simulação do runtime e ações principais.
+- `npm run test:structure` — sintaxe, HTML, CSS, recursos e requisitos estruturais.
+- `npm run test:runtime` — simulação do runtime, economia, XP, ovos, pedidos, permissões e save.
+
+O relatório `RELATORIO-TESTES-v14.5.md` diferencia os testes automatizados e de navegador dos testes externos que dependem de serviços/contas reais.
 
 ## Spotify
-O Spotify usa o player oficial Embed. Cole um link de faixa, álbum, artista ou playlist em Configurações. Cada navegador toca sua própria seleção; não há transmissão nem sincronização de áudio pela sala. O iframe pode solicitar autenticação diretamente no Spotify.
+
+O jogo aceita somente links HTTPS de uma música (`track`) ou playlist (`playlist`) e cria o embed oficial do Spotify com permissão `encrypted-media`. A música completa não pode ser garantida pelo código do jogo: a reprodução depende da conta, da faixa, da região e das condições impostas pelo próprio Spotify. O jogo não converte prévias em reprodução integral nem baixa/retransmite áudio. Cada jogador escolhe sua própria música; ela não é compartilhada pela sala.
 
 ## Multiplayer
-O multiplayer é P2P via PeerJS. Para validar uma versão de produção, teste uma sala com dois computadores em redes externas. Os testes simulados deste pacote não comprovam conectividade PeerJS real nem substituem uma sessão multiplayer prolongada.
+
+O multiplayer é P2P via PeerJS e mantém a fazenda compartilhada. Os testes locais simulam validação, aprovação, recusa, bloqueio individual, duplicatas e expulsão, mas não comprovam conectividade PeerJS real. Para validar uma implantação pública, teste com dois computadores em redes externas.
