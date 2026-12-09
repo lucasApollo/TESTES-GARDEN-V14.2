@@ -91,3 +91,21 @@ body.dark-mode .tile.keyboard-selected {
   #tab-shop .item .btns .buy-quantity { min-height: 46px; font-size: .66rem; }
   #tab-shop .item .btns .buy-quantity small { font-size: .51rem; }
 }
+
+/* título sempre preto, com fundo de contraste em qualquer bioma e tema */
+body header h1, body[class] header h1 { color:#000 !important; -webkit-text-fill-color:#000 !important; text-shadow:none !important; background:#fffdf2 !important; padding:2px 12px; border-radius:12px; }
+
+/* Cachorro Orelha: orelhas gigantes só em CSS (leve) */
+.orelha{display:inline-block;position:relative;margin:0 .45em}
+.orelha::before,.orelha::after{content:"";position:absolute;top:-.1em;width:.5em;height:1.25em;background:#8a5130;border:2px solid #4a2815;border-radius:50% 50% 60% 60%}
+.orelha::before{right:88%;transform:rotate(28deg)}.orelha::after{left:88%;transform:rotate(-28deg)}
+/* celular */
+button,.tile{touch-action:manipulation}
+@media (max-width:700px){
+ html,body{overflow-x:hidden}
+ button,select,input{min-height:40px;font-size:16px}
+ header h1{font-size:1.2rem}
+ header .stats{display:flex;flex-wrap:wrap;gap:4px}
+ header .pill{font-size:.8rem;padding:4px 8px}
+ #gameArea{width:100%!important;gap:3px}
+}

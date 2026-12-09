@@ -22,7 +22,6 @@
       <span class="pill pill-weather" id="weather" aria-label="Clima atual">☀️ Sol</span>
       <span class="pill pill-market hidden" id="marketPill" aria-live="polite"></span>
       <span class="pill pill-timer" id="nextTimerPill" aria-live="polite" aria-label="Contagem regressiva para o próximo evento">⏳ Próximo evento em 04:00</span>
-      <span class="pill hidden" id="roomMode">🤝 Fazenda cooperativa: saldo, sementes e colheitas compartilhados</span>
     </div>
   </header>
 
@@ -170,7 +169,8 @@
   <div id="toast" role="status" aria-live="polite"></div>
 
   <audio id="bgMusic" src="assets/audio/relaxed-scene.mp3" preload="metadata" loop></audio>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>window.Peer||document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"><\/script>')</script>
   <script src="js/config.js?v=14.4"></script>
   <script src="js/audio.js?v=14.4"></script>
   <script src="js/core.js?v=14.4"></script>

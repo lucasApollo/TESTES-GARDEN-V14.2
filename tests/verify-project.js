@@ -107,7 +107,7 @@ check("Progressão: oito estágios de fazenda até 30×30 no nível 56", () => {
   const c = ctx.window.GAG_CONFIG;
   assert.equal(c.MAX_LEVEL, 56);
   assert.equal(c.MAX_FARM, 30);
-  assert.equal(JSON.stringify(Array.from(c.FARM_STAGES, x => Array.from(x)[2])), JSON.stringify([1,10,20,30,38,46,52,56]));
+  assert.equal(JSON.stringify(Array.from(c.FARM_STAGES, x => Array.from(x)[2])), JSON.stringify([1,8,16,24,32,40,48,56]));
   assert.equal(JSON.stringify(Array.from(c.FARM_STAGES.at(-1)).slice(0,2)), JSON.stringify([30,30]));
 });
 check("Níveis/rebirths/biomas controlam o desbloqueio de sementes", () => {
@@ -121,8 +121,8 @@ check("Encomendas: pagamento supera a venda direta e compra só os faltantes", (
   assert.match(core, /const buy=Math\.max\(0,q-available\)/);
   for (const field of ["ready", "growing", "ripeOnFarm", "owned"]) assert.ok(core.includes(field));
 });
-check("Semente misteriosa custa 7.000 e não paga dinheiro", () => {
-  assert.match(core, /const PACK = \{cost:7000/);
+check("Semente misteriosa custa 5.000 e não paga dinheiro", () => {
+  assert.match(core, /const PACK = \{cost:5000/);
   assert.match(core, /PACK_MONEY = \[\]/);
   assert.match(core, /Esta abertura não oferece prêmio em dinheiro/);
 });
@@ -238,7 +238,7 @@ check("Biomas aparecem em ordem crescente de nível e custo", () => {
 });
 check("Progressão de XP e expansão desacelerada", () => {
   assert.match(core,/Math\.ceil\(80\*Math\.pow\(Math\.max\(1,l\),1\.95\)\)/);
-  assert.match(systems,/n\*\.58/);
+  assert.match(systems,/n\*\.8/);
   assert.match(configSource,/\[30,30,56,10000000\]/);
   assert.match(core,/Math\.pow\(1\.85,l\)/);
   assert.match(core,/Math\.pow\(Math\.max\(0,c\.lv-1\),1\.35\)\*\.42/);
