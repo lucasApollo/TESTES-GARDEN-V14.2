@@ -4,15 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#28583a">
-  <title>Grow a Garden 2D — v14.5</title>
-  <link rel="stylesheet" href="style.css?v=14.5">
-  <link rel="stylesheet" href="menu.css?v=14.5">
-  <link rel="stylesheet" href="biomes.css?v=14.5">
-  <link rel="stylesheet" href="animations.css?v=14.5">
-  <link rel="stylesheet" href="theme-cute.css?v=14.5">
-  <link rel="stylesheet" href="theme-dark.css?v=14.5">
-  <link rel="stylesheet" href="theme-v14.5.css?v=14.5">
-  <link rel="stylesheet" href="layout-v14.5.css?v=14.5">
+  <title>Grow a Garden 2D — v14.8</title>
+  <link rel="stylesheet" href="styles-v14.8.css?v=14.8">
 </head>
 <body class="w-sun">
   <header>
@@ -36,6 +29,7 @@
       <div id="seedBar" class="seedbar"></div>
       <div id="quickGoal" class="quick-goal" aria-live="polite">🎯 Meta de hoje: colha sua primeira planta</div>
       <div class="farm-viewport" id="farmViewport" aria-label="Área rolável da fazenda"><div id="gameArea"></div></div>
+      <div id="world3dView" class="world3d-view hidden" aria-label="Visualização isométrica da fazenda"><canvas id="world3dCanvas"></canvas><p class="world3d-caption">Visão 3D da sua fazenda · na sala, a plantação compartilhada aparece com as ações de todos.</p></div>
       <div class="farm-zoom" aria-label="Controles de zoom da fazenda"><span>Zoom</span><button id="farmZoomOut" class="small" type="button" aria-label="Diminuir zoom">−</button><b id="farmZoomLabel">100%</b><button id="farmZoomIn" class="small" type="button" aria-label="Aumentar zoom">+</button><button id="farmZoomFit" class="small" type="button">Ajustar</button><button id="farmPanToggle" class="small" type="button" aria-pressed="false">↔ Mover horta</button></div>
       <button id="randomEvent" class="random-event hidden" type="button"></button>
       <div id="petBuddy" class="pet-buddy hidden" aria-label="Pets equipados"></div>
@@ -43,6 +37,7 @@
         <button data-a="harvestAll" class="harvest-all-button">🧺 Pegar tudo</button>
         <button data-a="sellAll" id="sellAllBtn">🛒 Vender tudo</button>
         <button data-a="expand" id="expandBtn">🌱 Expandir</button>
+        <button id="world3dToggle" type="button" aria-pressed="false">🌄 Ver em 3D</button>
         <button id="fsBtn">🖥️ Tela cheia</button>
       </div>
       <p class="hint farm-hint">🎮 Use as setas para escolher o canteiro e ESPAÇO para plantar ou colher. Também é possível clicar diretamente.</p>
@@ -104,7 +99,7 @@
           <label for="nameInput">Seu nome (obrigatório para criar ou entrar)</label>
           <input id="nameInput" type="text" minlength="2" maxlength="14" autocomplete="nickname" placeholder="Digite seu nome" required>
           <div class="row"><button id="createBtn">🌱 Criar sala</button><button id="joinBtn">🔗 Entrar em sala</button></div>
-          <div id="joinArea" class="hidden row"><input id="codeInput" type="text" maxlength="4" placeholder="CÓDIGO" autocomplete="off"><button id="connectBtn">Conectar</button></div>
+          <div id="joinArea" class="hidden row"><input id="codeInput" type="text" maxlength="4" placeholder="CÓDIGO" autocomplete="off"><button id="connectBtn">Conectar player</button></div>
           <div id="roomArea" class="hidden">Código da sala: <b id="roomCode" class="code"></b> <button id="copyBtn" class="small">Copiar</button></div>
           <div id="status" class="status">Jogando sozinho</div>
           <button id="leaveBtn" class="small danger hidden">Sair da sala</button>
@@ -129,12 +124,12 @@
           <label><input type="checkbox" id="redChk"> ✨ Reduzir animações</label>
           <label><input type="checkbox" id="darkModeChk"> 🌙 Modo escuro</label>
           <section class="spotify-panel">
-            <h3>🎧 Seu Spotify</h3>
-            <p class="hint">Cole somente o link de uma música ou de uma playlist do Spotify. A reprodução completa é controlada pelo próprio Spotify e pode exigir login e uma conta com reprodução integral disponível.</p>
-            <label for="spotifyUrl">Link de música ou playlist do Spotify</label>
-            <div class="spotify-form"><input id="spotifyUrl" type="url" placeholder="https://open.spotify.com/playlist/..." autocomplete="url"><button type="button" class="small primary" id="spotifyLoadBtn">Conectar</button></div>
-            <div class="spotify-actions"><a href="https://open.spotify.com/search/" target="_blank" rel="noopener noreferrer">🔎 Escolher música no Spotify</a><button type="button" class="small danger" id="spotifyClearBtn">Desconectar</button></div>
-            <p id="spotifyStatus" class="hint" aria-live="polite">Nenhum player do Spotify conectado neste navegador.</p>
+            <h3>🎧 Seu player de música</h3>
+            <p class="hint">Cole o link da sua playlist/música do Spotify, Deezer, YouTube, YouTube Music ou eSound. A reprodução incorporada depende das regras e permissões de cada plataforma.</p>
+            <label for="spotifyUrl">Coloque o link da sua playlist/música</label>
+            <div class="spotify-form"><input id="spotifyUrl" type="url" placeholder="Cole o link do Spotify, Deezer, YouTube ou eSound" autocomplete="url"><button type="button" class="small primary" id="spotifyLoadBtn">Conectar player</button></div>
+            <div class="spotify-actions"><a href="https://open.spotify.com/search/" target="_blank" rel="noopener noreferrer">🔎 Buscar música no Spotify</a><button type="button" class="small danger" id="spotifyClearBtn">Desconectar</button></div>
+            <p id="spotifyStatus" class="hint" aria-live="polite">Nenhum player conectado neste navegador.</p>
             <div id="spotifyPlayer" class="spotify-player"></div>
             <small class="hint">A escolha fica salva apenas neste navegador. Cada jogador ouve sua própria música; o áudio não é compartilhado pela sala.</small>
           </section>
@@ -165,7 +160,7 @@
       <small id="tutorialStepLabel"></small>
       <h2 id="tutorialTitle">Bem-vindo!</h2>
       <div id="tutorialBody"></div>
-      <div class="tutorial-actions"><span id="tutorialWaitLabel">Cada etapa exige 3 segundos de leitura.</span><button id="tutorialNext" class="primary small" disabled>Começar</button></div>
+      <div class="tutorial-actions"><span id="tutorialWaitLabel">Leia as orientações e avance quando estiver pronto.</span><button id="tutorialNext" class="primary small" disabled>Começar</button></div>
     </div>
   </div>
   <div id="newSaveConfirm" class="confirm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="newSaveTitle">
@@ -173,15 +168,15 @@
   </div>
   <div id="reveal" class="hidden"></div>
   <div id="toast" role="status" aria-live="polite"></div>
+  <div id="welcomeBackModal" class="welcome-back-modal hidden" role="dialog" aria-modal="true" aria-labelledby="welcomeBackTitle">
+    <section class="welcome-back-card">
+      <h2 id="welcomeBackTitle">🌤️ Bem-vindo de volta!</h2>
+      <p id="welcomeBackBody"></p>
+      <button id="welcomeBackClose" class="small primary" type="button">Continuar jogando</button>
+    </section>
+  </div>
 
   <audio id="bgMusic" src="assets/audio/relaxed-scene.mp3" preload="metadata" loop></audio>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script>window.Peer||document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"><\/script>')</script>
-  <script src="js/config.js?v=14.5"></script>
-  <script src="js/audio.js?v=14.5"></script>
-  <script src="js/core.js?v=14.5"></script>
-  <script src="js/systems.js?v=14.5"></script>
-  <script src="js/room-enhancements.js?v=14.5"></script>
-  <script src="js/preferences.js?v=14.5"></script>
+  <script src="js/bootstrap.js?v=14.8"></script>
 </body>
 </html>

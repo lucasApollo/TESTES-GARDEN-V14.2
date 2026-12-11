@@ -116,11 +116,18 @@
   };
 
   actions.sell = data => {
-    if (role === "client") return toast("🔒 Somente o host pode vender frutas nesta sala.");
+    if (role === "client") {
+      const key=String(data?.k||""),qty=Math.max(0,Math.floor(Number(S.items?.[key])||0));
+      if(!qty)return toast("Você não possui esse item para vender.");
+      return transactionRequestToHost("sell",[{key,qty}]);
+    }
     return sellKeys([data.k]);
   };
   actions.sellAll = () => {
-    if (role === "client") return toast("🔒 Somente o host pode vender frutas nesta sala.");
+    if (role === "client") {
+      const items=Object.entries(S.items||{}).filter(([,qty])=>Number(qty)>0).map(([key,qty])=>({key,qty:Math.floor(Number(qty))}));
+      return transactionRequestToHost("sell",items);
+    }
     return sellKeys(Object.keys(S.items || {}));
   };
 
@@ -142,9 +149,9 @@
   function addBuyCart(cropId,quantity){
     const crop=CROPS[String(cropId||"")],qty=Math.floor(Number(quantity)||0);
     if(!crop||crop.seed<=0||crop.r==="special"||!cropUnlocked(crop)){toast("Semente indisponível ou bloqueada.");return;}
-    if(!Number.isInteger(qty)||qty<1||qty>25){toast("Escolha uma quantidade entre 1 e 25.");return;}
+    if(!Number.isInteger(qty)||qty<1||qty>100){toast("Escolha uma quantidade entre 1 e 100.");return;}
     const row=buyRequestCart.find(item=>item.cropId===crop.id);
-    if(row)row.qty=Math.min(999,row.qty+qty);else if(buyRequestCart.length<12)buyRequestCart.push({cropId:crop.id,qty});
+    if(row)row.qty=Math.min(100,row.qty+qty);else if(buyRequestCart.length<12)buyRequestCart.push({cropId:crop.id,qty});
     else{toast("O pedido pode conter até 12 tipos de item.");return;}
     txLocalStatus="Itens adicionados ao pedido. Confira o total antes de enviar.";
     renderShop();
@@ -178,7 +185,7 @@
     const seen=new Set(),items=[];let total=0;
     for(const raw of payload.items){
       const qty=Number(raw?.qty);
-      if(!Number.isSafeInteger(qty)||qty<1||qty>999){reply(from,{t:"transactionStatus",status:"error",message:"Quantidade inválida no pedido."});return;}
+      if(!Number.isSafeInteger(qty)||qty<1||qty>100){reply(from,{t:"transactionStatus",status:"error",message:"Quantidade inválida no pedido."});return;}
       if(kind==="buy"){
         const crop=CROPS[String(raw.cropId||"")];if(!crop||crop.seed<=0||crop.r==="special"||!cropUnlocked(crop)||seen.has(crop.id)){reply(from,{t:"transactionStatus",status:"error",message:"Uma das sementes não está disponível para compra."});return;}
         seen.add(crop.id);const unit=txMoney(crop.seed);items.push({cropId:crop.id,label:`${crop.e} ${crop.n} (semente)`,qty,unit});total+=unit*qty;
@@ -208,7 +215,7 @@
     let total=0,quantity=0;
     if(request.kind==="buy"){
       const validated=[];
-      for(const item of request.items){const crop=CROPS[item.cropId],qty=Number(item.qty);if(!crop||!cropUnlocked(crop)||!Number.isSafeInteger(qty)||qty<1||qty>999){removeTransaction(request);respondTransaction(request,"error","A compra não foi realizada: item ou quantidade inválida.");renderHostSalesHistory();return;}validated.push({crop,qty});total+=crop.seed*qty;quantity+=qty;}
+      for(const item of request.items){const crop=CROPS[item.cropId],qty=Number(item.qty);if(!crop||!cropUnlocked(crop)||!Number.isSafeInteger(qty)||qty<1||qty>100){removeTransaction(request);respondTransaction(request,"error","A compra não foi realizada: item ou quantidade inválida.");renderHostSalesHistory();return;}validated.push({crop,qty});total+=crop.seed*qty;quantity+=qty;}
       total=txMoney(total);if(S.coins<total){removeTransaction(request);respondTransaction(request,"error","A fazenda não possui moedas suficientes para aprovar essa compra.");renderHostSalesHistory();toast("Saldo insuficiente para aprovar a compra.");return;}
       S.coins-=total;for(const entry of validated){S.seeds[entry.crop.id]=(S.seeds[entry.crop.id]||0)+entry.qty;S.stats.fruitBought=(S.stats.fruitBought||0)+entry.qty;S.stats.fruitSpend=(S.stats.fruitSpend||0)+entry.crop.seed*entry.qty;}
       if(!sel||!(S.seeds[sel]>0))sel=validated[0]?.crop.id||sel;
@@ -269,8 +276,11 @@
     if (!panel) return;
     const isHost = role === "host";
     panel.classList.toggle("hidden", !isHost);
+    let approvalOverlay=$room("hostApprovalOverlay");
+    if(!approvalOverlay){approvalOverlay=document.createElement("div");approvalOverlay.id="hostApprovalOverlay";approvalOverlay.setAttribute("aria-live","polite");document.body.appendChild(approvalOverlay);}
     if (!isHost) {
       panel.innerHTML = "";
+      approvalOverlay.innerHTML="";
       return;
     }
 
@@ -285,12 +295,14 @@
     }).join("");
 
     const purchaseRows=purchases.map(entry=>`<article class="sale-history-entry purchase-history-entry"><div class="sale-history-heading"><b>🛒 ${Math.max(1,Number(entry.quantity)||1)} unidade(s) · −💰${money(entry.total||0)}</b><time>${esc(new Date(Number(entry.at)||Date.now()).toLocaleString("pt-BR"))}</time></div><p><b>Comprador:</b> ${esc(entry.buyer||"Jogador")} · <b>Categoria:</b> ${esc(entry.category||"Compra")}</p><p>${esc(entry.product||"Produto")}</p></article>`).join("");
-    const requestCards=[...txQueue.values()].sort((a,b)=>a.at-b.at).map(request=>{
+    const oldestRequest=[...txQueue.values()].sort((a,b)=>a.at-b.at)[0];
+    const requestCards=oldestRequest ? [oldestRequest].map(request=>{
       const isBuy=request.kind==="buy";
       const itemRows=request.items.map(item=>`<li>${esc(item.label)} ×${item.qty} · ${money(item.unit)} cada · <b>${money(item.unit*item.qty)}</b></li>`).join("");
       return `<article class="tx-request-card"><div class="tx-request-head"><b>${isBuy?"🛒 Pedido de compra":"💰 Pedido de venda"} — ${esc(request.playerName)}</b><time>${esc(new Date(request.at).toLocaleTimeString("pt-BR"))}</time></div><ul>${itemRows}</ul><div class="tx-request-total">${isBuy?"Total que será cobrado":"Total que será pago"}: <b>💰${money(request.total)}</b></div><div class="tx-request-actions"><button class="small primary" data-a="txAccept" data-id="${esc(request.id)}">Aceitar</button><button class="small danger" data-a="txReject" data-id="${esc(request.id)}">Recusar</button><button class="small tx-ignore" data-a="txIgnore" data-id="${esc(request.id)}">Ignorar este jogador por 3 minutos</button></div></article>`;
-    }).join("");
-    panel.innerHTML = `<h3>🔐 Histórico da sala — somente host</h3><p class="hint">Somente o host vê o histórico e autoriza compras e vendas dos participantes. Encomendas continuam sem aprovação.</p>${requestCards?`<h4>📨 Solicitações pendentes (${txQueue.size})</h4>${requestCards}`:""}<h4>🛒 Compras</h4>${purchaseRows||`<p class="empty-history">Ainda não houve compras registradas.</p>`}<h4>💰 Vendas</h4>${rows || `<p class="empty-history">Ainda não houve vendas nesta sala.</p>`}`;
+    }).join("") : "";
+    approvalOverlay.innerHTML=requestCards?`<div class="tx-approval-label">📨 Solicitação mais antiga · ${txQueue.size} na fila</div>${requestCards}`:"";
+    panel.innerHTML = `<h3>🔐 Histórico da sala — somente host</h3><p class="hint">Somente o host vê o histórico e autoriza compras e vendas dos participantes. Encomendas continuam sem aprovação.</p><h4>🛒 Compras</h4>${purchaseRows||`<p class="empty-history">Ainda não houve compras registradas.</p>`}<h4>💰 Vendas</h4>${rows || `<p class="empty-history">Ainda não houve vendas nesta sala.</p>`}`;
   }
 
   const previousRenderPlayers = renderPlayers;
@@ -379,8 +391,8 @@
   if(bagPanel&&!bagPanel.dataset.txEstimateBound){bagPanel.dataset.txEstimateBound="true";bagPanel.addEventListener("input",updateSellEstimate);bagPanel.addEventListener("change",updateSellEstimate);}
   const buyActionBeforeTx=actions.buy;
   actions.buy=data=>{if(role==="client"){addBuyCart(data?.c,data?.n);return;}return buyActionBeforeTx(data);};
-  actions.sell=data=>{if(role==="client"){toast("Selecione os itens e quantidades na Mochila e envie o pedido ao host.");return;}return sellKeys([data.k]);};
-  actions.sellAll=()=>{if(role==="client"){toast("Selecione os itens e quantidades na Mochila e envie o pedido ao host.");return;}return sellKeys(Object.keys(S.items||{}));};
+  actions.sell=data=>{if(role==="client"){const key=String(data?.k||""),qty=Math.max(0,Math.floor(Number(S.items?.[key])||0));if(!qty)return toast("Você não possui esse item para vender.");return transactionRequestToHost("sell",[{key,qty}]);}return sellKeys([data.k]);};
+  actions.sellAll=()=>{if(role==="client"){const items=Object.entries(S.items||{}).filter(([,qty])=>Number(qty)>0).map(([key,qty])=>({key,qty:Math.floor(Number(qty))}));return transactionRequestToHost("sell",items);}return sellKeys(Object.keys(S.items||{}));};
   // O host aprova cada pedido individualmente e a lista expira se a sala ficar sem conexão.
   const resetNetBeforeTransactions=resetNet;
   resetNet=function(){txRequestPending=false;txRequestPendingKind="";buyRequestCart=[];txLocalStatus="Conexão encerrada. Entre em uma sala para enviar novos pedidos.";return resetNetBeforeTransactions();};

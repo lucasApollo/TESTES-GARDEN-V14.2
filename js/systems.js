@@ -1201,29 +1201,23 @@
     ["⚙️ Configurações","Ajuste a música, efeitos sonoros, modo escuro e tela cheia. Cada jogador pode carregar seu próprio player do Spotify no navegador."],
     ["✅ Tudo pronto!","Você concluiu o guia. As ações de plantio e colheita respondem imediatamente; aproveite a fazenda e construa seu progresso com calma!"]
   ];
-  let tutorialIndex=0,tutorialReady=false,tutorialTimer=null,tutorialStartedAt=0;
-  const TUTORIAL_STEP_MS=3000;
+  let tutorialIndex=0,tutorialReady=true,tutorialTimer=null;
   function renderTutorialStep(){
     const modal=$("tutorialModal"),step=TUTORIAL_STEPS[tutorialIndex];if(!modal||!step)return;
-    clearInterval(tutorialTimer);tutorialReady=false;tutorialStartedAt=Date.now();
-    $("tutorialStepLabel").textContent=`ETAPA ${tutorialIndex+1} DE ${TUTORIAL_STEPS.length} · aguarde 3 segundos`;
-    $("tutorialTitle").textContent=step[0];$("tutorialBody").innerHTML=`<p>${step[1]}</p>`;
+    clearInterval(tutorialTimer);tutorialReady=true;
+    $("tutorialStepLabel").textContent=`ETAPA ${tutorialIndex+1} DE ${TUTORIAL_STEPS.length}`;
+    $("tutorialTitle").textContent=step[0];$("tutorialBody").textContent=step[1];
     $("tutorialProgress").style.width=`${(tutorialIndex+1)/TUTORIAL_STEPS.length*100}%`;
-    const next=$("tutorialNext");next.disabled=true;next.textContent="Aguarde 3s...";
-    tutorialTimer=setInterval(()=>{
-      const remaining=Math.max(0,TUTORIAL_STEP_MS-(Date.now()-tutorialStartedAt));
-      $("tutorialStepLabel").textContent=`ETAPA ${tutorialIndex+1} DE ${TUTORIAL_STEPS.length} · ${Math.ceil(remaining/1000)}s`;
-      if(remaining<=0){clearInterval(tutorialTimer);tutorialReady=true;next.disabled=false;next.textContent=tutorialIndex===TUTORIAL_STEPS.length-1?"Concluir tutorial":"Próxima etapa";}
-    },100);
+    const next=$("tutorialNext");next.disabled=false;next.textContent=tutorialIndex===TUTORIAL_STEPS.length-1?"Concluir tutorial":"Próxima etapa";
   }
   function closeTutorial(completed=false){
     const modal=$("tutorialModal");
-    if(!completed||!tutorialReady||tutorialIndex!==TUTORIAL_STEPS.length-1){toast("📖 Conclua todas as etapas do tutorial para começar a jogar.");return false;}
+    if(!completed||tutorialIndex!==TUTORIAL_STEPS.length-1){toast("📖 Conclua todas as etapas do tutorial para começar a jogar.");return false;}
     clearInterval(tutorialTimer);modal?.classList.add("hidden");S.tutorialSeen=true;save();return true;
   }
   function openTutorial(){const modal=$("tutorialModal");if(!modal)return;tutorialIndex=0;renderTutorialStep();modal.classList.remove("hidden");}
   $("tutorialNext")?.addEventListener("click",()=>{
-    if(!tutorialReady){toast("⏳ Aguarde os 3 segundos desta etapa.");return;}
+    
     if(tutorialIndex<TUTORIAL_STEPS.length-1){tutorialIndex++;renderTutorialStep();}
     else closeTutorial(true);
   });

@@ -6,25 +6,29 @@
   // Multiplicadores de venda por raridade. O valor base é o preço da semente;
   // a raridade aumenta o retorno, e Math.ceil garante moedas inteiras sem
   // pagar abaixo do multiplicador definido.
-  const SELL_MARGIN = Object.freeze({common:1.50,uncommon:1.60,rare:1.70,epic:1.80,legendary:1.90,mythic:2.00,celestial:2.10,divine:2.20,supreme:2.30,secret:2.50});
-  function cropSellPrice(seed, rarity){const base=Math.max(0,Math.floor(Number(seed)||0));const margin=SELL_MARGIN[rarity]||1.50;return Math.max(base+1,Math.ceil(base*margin));}
-  Object.values(CROPS).forEach(c=>{c.baseSeed=c.seed;if(c.seed>0){const f=1+Math.pow(Math.max(0,c.lv-1),1.35)*.42;c.seed=Math.ceil(c.baseSeed*f*1.30);c.sell=cropSellPrice(c.seed,c.r);}});
+  const SELL_MARGIN = Object.freeze({common:1.47,uncommon:1.57,rare:1.67,epic:1.77,legendary:1.87,mythic:1.97,celestial:2.07,divine:2.17,supreme:2.27,secret:2.47});
+  function cropSellPrice(seed, rarity){const base=Math.max(0,Math.floor(Number(seed)||0));const margin=SELL_MARGIN[rarity]||1.50;return Math.max(base+1,Math.ceil((base*Math.round(margin*100))/100));}
+  Object.values(CROPS).forEach(c=>{c.baseSeed=c.seed;if(c.seed>0){const f=1+Math.pow(Math.max(0,c.lv-1),1.35)*.42;c.seed=Math.ceil(c.baseSeed*f*1.45);c.sell=cropSellPrice(c.seed,c.r);}});
   const END_FRUITS=[["nebula_peach","🍑","Pêssego Nebuloso",20500],["solar_berry","🌞","Amora Solar",21500],["galaxy_pear","🌌","Pera Galáctica",22500],["prism_melon","🔷","Melão Prisma",23500],["void_grape","🕳️","Uva do Vazio",24500],["nova_apple","💫","Maçã Nova",25500],["comet_cherry","☄️","Cereja Cometa",26500],["eclipse_plum","🌑","Ameixa Eclipse",27500],["nebula_orange","🪐","Laranja Nebulosa",28500],["stardust_fig","✨","Figo Estelar",29500],["infinity_berry","♾️","Amora Infinita",30500],["astral_coconut","🥥","Coco Astral",31500]];
-  END_FRUITS.forEach(([id,e,n,baseSeed])=>{const lv=50,seed=Math.ceil(baseSeed*(1+Math.pow(lv-1,1.35)*.42)*1.30);CROPS[id]={id,e,n,baseSeed,seed,sell:cropSellPrice(seed,"mythic"),grow:480000,lv,r:"mythic"};});
+  END_FRUITS.forEach(([id,e,n,baseSeed])=>{const lv=50,seed=Math.ceil(baseSeed*(1+Math.pow(lv-1,1.35)*.42)*1.45);CROPS[id]={id,e,n,baseSeed,seed,sell:cropSellPrice(seed,"mythic"),grow:480000,lv,r:"mythic"};});
   const ASCENDED_FRUITS=[
     ["aurora_melon","🌌","Melão Aurora",32300,"celestial",6],["starlight_peach","🌠","Pêssego Estelar",33100,"celestial",6],["comet_berry","☄️","Amora Cometa",33900,"celestial",6],
     ["divine_citrus","🍊","Cítrico Divino",34700,"divine",7],["sun_crown_apple","🍎","Maçã Coroa Solar",35500,"divine",7],["blessed_dragonfruit","🐉","Fruta-dragão Abençoada",36300,"divine",7],
     ["titan_watermelon","🍉","Melancia Titânica",37100,"supreme",8],["royal_pomegranate","👑","Romã Real",37900,"supreme",8],["crown_coconut","🥥","Coco da Coroa",38700,"supreme",8],
     ["void_mango","🥭","Manga do Vazio",39500,"secret",9],["genesis_fruit","🌌","Fruta Gênesis",40300,"secret",9],["eternity_berry","♾️","Amora da Eternidade",41100,"secret",9]
   ];
-  ASCENDED_FRUITS.forEach(([id,e,n,baseSeed,r,rebirthRequired])=>{const lv=50,seed=Math.ceil(baseSeed*(1+Math.pow(lv-1,1.35)*.42)*1.30);CROPS[id]={id,e,n,baseSeed,seed,sell:cropSellPrice(seed,r),grow:540000,lv,r,rebirthRequired};});
+  ASCENDED_FRUITS.forEach(([id,e,n,baseSeed,r,rebirthRequired])=>{const lv=50,seed=Math.ceil(baseSeed*(1+Math.pow(lv-1,1.35)*.42)*1.45);CROPS[id]={id,e,n,baseSeed,seed,sell:cropSellPrice(seed,r),grow:540000,lv,r,rebirthRequired};});
   // Pacotinho de semente: cor pela raridade, fruta no rótulo (só CSS, leve)
   function seedIcon(c,size=30){return `<span class="seed-pack" style="--pk:${RAR[c.r]?.[1]||"#7f8c8d"};font-size:${size}px" role="img" aria-label="Semente de ${esc(c.n)}"><span>${c.e}</span></span>`;}
   function cropIcon(c,size=28){if(!c)return `<span class="crop-emoji" style="width:${size}px;height:${size}px">🍓</span>`;const fallback=String(c.e||"🍓").replace(/'/g,"&#39;");return `<img class="crop-icon" src="assets/fruits/${encodeURIComponent(c.id)}.svg" width="${size}" height="${size}" alt="${esc(c.n)}" loading="lazy" onerror="this.onerror=null;this.replaceWith(document.createTextNode('${fallback}'))">`; }
   const rarityRank={common:0,uncommon:1,rare:2,epic:3,legendary:4,mythic:5,celestial:6,divine:7,supreme:8,secret:9,special:10};
-  Object.values(CROPS).forEach(c=>{if(c.rebirthRequired===undefined)c.rebirthRequired=c.r==="epic"?1:c.r==="legendary"?2:c.r==="mythic"?3:c.r==="celestial"?6:c.r==="divine"?7:c.r==="supreme"?8:c.r==="secret"?9:0;});
-  const mythicSequence=Object.values(CROPS).filter(c=>c.r==="mythic").sort((a,b)=>(a.baseSeed||a.seed)-(b.baseSeed||b.seed));
-  mythicSequence.forEach((c,i)=>{c.rebirthRequired=i<5?3:i<15?4:5;});
+  const rebirthRarities=["epic","legendary","mythic","celestial","divine","supreme","secret"];
+  Object.values(CROPS).forEach(c=>{if(["common","uncommon","rare","special"].includes(c.r))c.rebirthRequired=0;});
+  rebirthRarities.forEach((rarity,index)=>{
+    const sequence=Object.values(CROPS).filter(c=>c.r===rarity).sort((a,b)=>(a.baseSeed||a.seed)-(b.baseSeed||b.seed)||a.n.localeCompare(b.n));
+    const midpoint=Math.ceil(sequence.length/2),firstRebirth=1+index*2;
+    sequence.forEach((crop,i)=>{crop.rebirthRequired=i<midpoint?firstRebirth:firstRebirth+1;});
+  });
  // XP acompanha o tempo de espera e a raridade sem saltos: 2 XP por segundo
  // nas culturas acima das duas iniciais. Cenoura=1+3; batata=2+5; teto=3.000.
  const xpOrder=Object.values(CROPS).sort((a,b)=>((rarityRank[a.r]??10)-(rarityRank[b.r]??10))||a.grow-b.grow||a.seed-b.seed);
@@ -37,7 +41,7 @@
  });
  const SPECIAL_W = {rainbowflower:30,mushroom:28,goldapple:24,crystal:13,dragon:5}; const MUT = {normal:{n:"Normal",x:1,i:""},gold:{n:"Dourada",x:3,i:"✨"},rainbow:{n:"Arco-íris",x:10,i:"🌈"},frozen:{n:"Congelada",x:4,i:"🧊"},giant:{n:"Gigante",x:1.5,i:"🦣"},electric:{n:"Elétrica",x:2,i:"⚡"}}; const WEATHER = {sun:"☀️ Sol",rain:"🌧️ Chuva (crescimento 2x)",storm:"⛈️ Tempestade (+10% crescimento e mutação elétrica)",snow:"❄️ Neve (+12% crescimento e mutação congelada)",fog:"🌫️ Neblina (+8% crescimento e chance dourada)",rainbow:"🌈 Arco-íris (+25% crescimento e chance muito maior de mutação Arco-íris)",meteor:"☄️ Meteoros (+15% crescimento e colheitas valem 4x)",summer:"🏖️ Festival de Verão (+30% crescimento e mutação dourada)",winterfest:"⛄ Festival de Inverno (+15% crescimento e mutação congelada)",halloween:"🎃 Noite de Halloween (+12% crescimento e mutações especiais)",christmas:"🎄 Natal na Fazenda (+20% crescimento e mutação congelada)"}; const WPOOL = [["rain",26],["storm",13],["snow",16],["fog",13],["rainbow",12],["meteor",8],["summer",4],["winterfest",3],["halloween",2.5],["christmas",2.5]]; const DIMS = window.GAG_CONFIG?.FARM_STAGES || [[3,3,1,0],[6,6,8,1200],[9,9,16,10000],[12,12,24,50000],[16,16,32,250000],[20,20,40,1000000],[25,25,48,3500000],[30,30,56,10000000]];
   const PACK = {cost:5000,odds:[["common",58],["uncommon",24],["rare",11],["epic",5],["legendary",1.6],["mythic",0.4],["celestial",0.08],["divine",0.025],["supreme",0.008],["secret",0.002]]}; const EXTRA_UPGRADES={harvest:{name:"Colheita dupla",emoji:"🌾",desc:"Aumenta a chance de receber uma fruta extra ao colher.",base:4500,max:10},mutation:{name:"Genética arco-íris",emoji:"🧬",desc:"Aumenta a chance de mutações especiais.",base:6000,max:10},orders:{name:"Negociador",emoji:"📦",desc:"Aumenta as moedas e o XP das encomendas.",base:5000,max:10},experience:{name:"Estudioso",emoji:"⭐",desc:"Concede 3% mais XP por nível desta melhoria.",base:12500,max:10},irrigation:{name:"Irrigação avançada",emoji:"🚿",desc:"Aumenta a eficiência e o alcance dos irrigadores.",base:4000,max:10},market:{name:"Mestre do mercado",emoji:"💹",desc:"Aumenta o valor de venda de todas as colheitas em 3% por nível.",base:7000,max:10},growth:{name:"Botânica acelerada",emoji:"🌱",desc:"Acelera o crescimento das plantas em 3,5% por nível.",base:6500,max:10},seedSaver:{name:"Semeadura econômica",emoji:"🌰",desc:"Dá chance de não consumir a semente ao plantar.",base:8000,max:10},packLuck:{name:"Sorte misteriosa",emoji:"🍀",desc:"Aumenta as chances de receber frutas raras na Semente Misteriosa.",base:10000,max:10},seedBonus:{name:"Colheita de sementes",emoji:"🌾",desc:"Aumenta a chance de receber uma semente de volta ao colher (2% por nível).",base:9000,max:10},fertilizerSaver:{name:"Composto econômico",emoji:"🧪",desc:"Dá chance de preservar o fertilizante usado (3% por nível).",base:8500,max:10},weatherBoost:{name:"Sintonia climática",emoji:"🌦️",desc:"Acelera o crescimento em 2% por nível durante climas especiais.",base:9500,max:10}}; const extraUpgradeCost=k=>Math.ceil(EXTRA_UPGRADES[k].base*1.25*Math.pow(1.90,Math.max(0,S.upgrades?.[k]||0))); const PACK_MONEY = []; const MAX_UPG = 8, CRIT_MS = 0, FZ_NEED = 99999999, FZ_MS = 0, MULT_CAP = 4, GROW_CAP = 3; const xpNeed = l => Math.ceil(80*Math.pow(Math.max(1,l),1.95)); const comboMult = () => 1; const upCost = l => Math.ceil(125*Math.pow(1.85,l)); const wpick = list => { let t=list.reduce((a,b)=>a+b[1],0)*Math.random(); for(const [k,w] of list){ if((t-=w)<=0) return k; } return list[0][0]; };
-   const defState = () => ({v:VER,tutorialSeen:false,coins:30,seeds:{carrot:10},items:{},speed:0,bonus:0,upgrades:{harvest:0,mutation:0,orders:0,experience:0,irrigation:0,market:0,growth:0,seedSaver:0,packLuck:0,seedBonus:0,fertilizerSaver:0,weatherBoost:0},xp:0,level:1,name:"",color:COLORS[0],stats:{planted:0,harvested:0,sold:0,earned:0,bestCombo:0,bestSale:0,orders:0,fruitBought:0,fruitSpend:0,giantHarvests:0},disc:{},orders:[],size:0,rebirths:0,sfx:1,reduce:0,time:0,equippedPets:[],petLastActions:{},}); const mkTile = () => ({crop:null,stage:0,prog:0,grow:0,owner:null,mut:"normal",rdy:0,ra:-1}); const newFarm = (w,h) => ({w,h,t:Array.from({length:w*h},mkTile)}); function migrate(raw){   const s = Object.assign(defState(), raw);
+   const defState = () => ({v:VER,tutorialSeen:false,coins:30,seeds:{carrot:10},items:{},speed:0,bonus:0,upgrades:{harvest:0,mutation:0,orders:0,experience:0,irrigation:0,market:0,growth:0,seedSaver:0,packLuck:0,seedBonus:0,fertilizerSaver:0,weatherBoost:0},xp:0,level:1,name:"",color:COLORS[0],stats:{planted:0,harvested:0,sold:0,earned:0,bestCombo:0,bestSale:0,orders:0,fruitBought:0,fruitSpend:0,giantHarvests:0},disc:{},orders:[],size:0,rebirths:0,sfx:1,reduce:0,time:0,equippedPets:[],petLastActions:{},}); const mkTile = () => ({crop:null,stage:0,prog:0,grow:0,eta:null,owner:null,mut:"normal",rdy:0,ra:-1}); const newFarm = (w,h) => ({w,h,t:Array.from({length:w*h},mkTile)}); function migrate(raw){   const s = Object.assign(defState(), raw);
    s.stats = Object.assign(defState().stats, raw.stats||{});
    if(raw && !raw.v && Object.keys(raw).length>0){      const m = raw.me || raw;
      s.coins = m.coins ?? 30; s.speed = m.speed||0; s.bonus = m.bonus||0; s.name = m.name||""; s.color = m.color||COLORS[0];
@@ -53,6 +57,7 @@ function loadRaw(){
   }
   return null;
 }
+let offlineAwayMs=0;
 function loadFarm(raw, S){   const f = raw && raw.farm;
    let farm;
    if(f && Array.isArray(f.t) && Number.isInteger(f.w) && Number.isInteger(f.h) && f.w>0 && f.h>0 && f.t.length===f.w*f.h) farm = f;
@@ -60,11 +65,11 @@ function loadFarm(raw, S){   const f = raw && raw.farm;
    else { const d = DIMS[Math.max(0,Math.min(DIMS.length-1,Number(S.size)||0))]; farm = newFarm(d[0],d[1]); }
    if(!Array.isArray(farm.t)||farm.t.length!==farm.w*farm.h)farm=newFarm(3,3);
    farm.t = farm.t.map(t => (t.crop && !CROPS[t.crop]) ? mkTile() : Object.assign(mkTile(),t,{owner:t.crop?"host":null}));
-   const awayMs=Math.max(0,Math.min(12*60*60*1000,Date.now()-(Number(raw?.lastSeenAt)||Date.now())));
+   const awayMs=Math.max(0,Math.min(12*60*60*1000,Date.now()-(Number(raw?.lastSeenAt)||Date.now())));offlineAwayMs=awayMs;
    let readyDuringAbsence=0;
    farm.t.forEach(t=>{
      if(t.stage===3){t.rdy=Date.now()-5000;if(awayMs>60000)readyDuringAbsence++;}
-     else if(t.crop&&awayMs>0){t.prog=Math.min(Number(t.grow)||0,(Number(t.prog)||0)+awayMs);if(t.prog>=(Number(t.grow)||0)){t.stage=3;t.rdy=Date.now()-1000;readyDuringAbsence++;}}
+     else if(t.crop&&awayMs>0){t.prog=Math.min(Number(t.grow)||0,(Number(t.prog)||0)+awayMs);if(t.eta!==null&&t.eta!==undefined)t.eta=Math.max(0,Number(t.eta)-Math.floor(awayMs/1000));if(t.prog>=(Number(t.grow)||0)){t.stage=3;t.eta=0;t.rdy=Date.now()-1000;readyDuringAbsence++;}}
    });
    if(readyDuringAbsence)S.offlineReadyCount=readyDuringAbsence;
    return farm; }
@@ -73,7 +78,7 @@ if(F?.w&&F?.h){const exact=DIMS.findIndex(d=>d[0]===F.w&&d[1]===F.h);if(exact>=0
 let personalRoomBackup = null; const cloneData = value => JSON.parse(JSON.stringify(value)); if(/^Jogador\s*\d*$/i.test(String(S.name||""))) S.name=""; let lastBak = 0, saveBlocked = false; function save(){ if(saveBlocked) return;   try{
      const stateToSave=(typeof role!=="undefined"&&role==="client"&&personalRoomBackup)?personalRoomBackup.state:S;
      const farmToSave=(typeof role!=="undefined"&&role==="client"&&personalRoomBackup)?personalRoomBackup.farm:ownFarm;
-     if(Date.now()-lastBak>60000){const cur=localStorage.getItem(KEY);if(cur)localStorage.setItem(KEY+"-bak",cur);lastBak=Date.now();}
+     if(Date.now()-lastBak>60000){const cur=localStorage.getItem(KEY);if(cur){let slot=0;try{slot=(Number(localStorage.getItem(KEY+"-bak-index"))||0)%5;}catch(_){}try{localStorage.setItem(KEY+"-bak-"+slot,cur);localStorage.setItem(KEY+"-bak-index",String((slot+1)%5));localStorage.setItem(KEY+"-bak",cur);}catch(_){}}lastBak=Date.now();}
      const snapshot=Object.assign({},cloneData(stateToSave),{farm:cloneData(farmToSave),lastSeenAt:Date.now()});
      localStorage.setItem(KEY,JSON.stringify(snapshot));
    }catch(e){} } setInterval(save,5000); addEventListener("beforeunload",save);
@@ -103,13 +108,8 @@ const invTotal = () => Object.values(S.items).reduce((a,b)=>a+b,0);
      const ex = DIMS.find(d=>d[2]===S.level);
      toast(`⭐ Nível ${S.level}! ${un?"Novas sementes: "+un:""} ${ex?"Nova expansão disponível!":""}`);
      floatText("LEVEL UP!", $("lvl"), "#ffd54a");
-   } }   function neighbors(i){   const {w,h,t}=F, x=i%w, y=Math.floor(i/w), n=[];
-   if(x>0) n.push(t[i-1]); if(x<w-1) n.push(t[i+1]); if(y>0) n.push(t[i-w]); if(y<h-1) n.push(t[i+w]);
-   return n; }
-function syn(i){   const c=F.t[i].crop, r={g:1,gold:0,tip:[]}; if(!c) return r;
-   const nb=neighbors(i), has=k=>nb.some(n=>n.crop===k), cnt=k=>nb.filter(n=>n.crop===k).length;
-   if(c==="tomato"&&has("corn")){ r.g*=1.2; r.tip.push("Sombra do milho: +20% crescimento"); }   if(c==="lettuce"&&has("cucumber")){ r.g*=1.15; r.tip.push("Pepino vizinho: +15% crescimento"); }   if(c==="potato"&&has("onion")){ r.g*=1.15; r.tip.push("Cebola protege: +15% crescimento"); }   if(c==="melon"&&has("pumpkin")){ r.g*=1.1; r.tip.push("Abóbora vizinha: +10% crescimento"); }       r.g = Math.min(1.4, r.g); return r; }   function bk(id){ return book[id] || (book[id]={cb:0,hc:0,fz:0}); }
-function growMult(i){   const t=F.t[i]; let m = ((wk==="rain"&&S.activeBiome!=="greenhouse")?2:1) * (bk(t.owner||"host").fz>Date.now()?2:1) * syn(i).g;
+   } }   function bk(id){ return book[id] || (book[id]={cb:0,hc:0,fz:0}); }
+function growMult(i){   const t=F.t[i]; let m = ((wk==="rain"&&S.activeBiome!=="greenhouse")?2:1) * (bk(t.owner||"host").fz>Date.now()?2:1);
    if(t.mut==="electric") m*=1.3; m*=(1+expansionBonus())*(1+(S.rebirths||0)*.02); return Math.min(GROW_CAP,m); }
 function rollMut(i){const p={gold:.05,rainbow:.003,frozen:.01,giant:.02,electric:.01};if(wk==="snow"&&S.activeBiome!=="greenhouse")p.frozen+=.08;if(wk==="storm"&&S.activeBiome!=="greenhouse")p.electric+=.08;if(wk==="rainbow"){p.rainbow+=.12;p.gold+=.02;}const keys=["giant","rainbow","frozen","electric","gold"],total=Object.values(p).reduce((a,b)=>a+b,0),extra=Math.min(.35,expansionBonus());if(Math.random()<Math.min(.95,total+extra)){return wpick(keys.map(k=>[k,p[k]+extra*(p[k]/total)]));}return "normal";}
 function act(m){ m.from=myId; if(role==="client") hostConn.send(m); else hostApply(m); }
@@ -124,7 +124,7 @@ function hostApply(m){
     const saveSeedChance=Math.min(.35,(S.upgrades?.seedSaver||0)*.025); if(Math.random()>=saveSeedChance){S.seeds[c.id]--;if(S.seeds[c.id]<=0)delete S.seeds[c.id];}else if(f==="host")toast("🌰 Semeadura econômica: a semente foi preservada!");
     S.stats.planted++;addXp(c.xpPlant,true);if(typeof progressMission==="function")progressMission("plant",1);
     const gm=Math.pow(0.9,Math.max(0,Math.min(8,S.speed||0)));
-    F.t[i]={crop:c.id,stage:1,prog:0,grow:c.grow*gm,owner:f,mut:"normal",rdy:0,ra:-1};F.t[i].mut=rollMut(i);tileFx={i,kind:"plant"};
+    F.t[i]={crop:c.id,stage:1,prog:0,grow:c.grow*gm,eta:null,owner:f,mut:"normal",rdy:0,ra:-1};F.t[i].eta=Math.max(1,Math.ceil(F.t[i].grow/1000/Math.max(.1,safeGrowValue(i))));F.t[i].mut=rollMut(i);tileFx={i,kind:"plant"};
   }else if(m.t==="harvest"){
     const i=Number.isInteger(+m.i)?+m.i:-1,t=F.t[i];
     if(!t||!t.crop){if(f!=="host")reply(f,{t:"roomActionError",text:"Não há planta neste espaço."});return;}
@@ -191,12 +191,14 @@ function doExpand(){   const nx = S.size+1, d = DIMS[nx];
        const crop=CROPS[t.crop];
        if(!Number.isFinite(Number(t.grow))||Number(t.grow)<=0)t.grow=crop?.grow||6000;
        if(!Number.isFinite(Number(t.prog)))t.prog=0;
+       if(t.eta===null||t.eta===undefined||!Number.isFinite(Number(t.eta)))t.eta=Math.max(1,Math.ceil((t.grow-t.prog)/1000/Math.max(.1,safeGrowValue(i))));
+       t.eta=Math.max(0,Math.floor(Number(t.eta))-1);
        t.prog=Math.min(t.grow,Number(t.prog)+dt*safeGrowValue(i));
-       const stage=t.prog>=t.grow?3:t.prog>=t.grow/2?2:1;
-       if(stage!==t.stage){const previous=t.stage;t.stage=stage;if(stage===3)t.rdy=Date.now();ch=true;renderTile(i);if(stage>previous&&!S.reduce)animateTile(i,"grow");}
+       const stage=(t.prog>=t.grow||t.eta<=0)?3:t.prog>=t.grow/2?2:1;
+       if(stage!==t.stage){const previous=t.stage;t.stage=stage;if(stage===3){t.eta=0;t.prog=t.grow;t.rdy=Date.now();}ch=true;renderTile(i);if(stage>previous&&!S.reduce)animateTile(i,"grow");}
      });
      if(mk.left>0){mk.left-=dt;if(mk.left<=0){mk={crop:null,left:0};ch=true;}}
-     if(++tickN%3===0){updateFarmProgressBars();broadcastFarm();}if(mk.left<=0&&mk.crop===null&&ch)broadcastFarm();
+     updateFarmProgressBars();if(++tickN%3===0)broadcastFarm();if(mk.left<=0&&mk.crop===null&&ch)broadcastFarm();
    },1000);
    function handle(m){   if(m.t==="versionMismatch"){toast(`Versão incompatível. Atualize todos para a versão ${VER}.`);setStatus("Versão incompatível","bad");resetNet();return;} if(m.t==="farm"&&role==="client"&&m.version!==VER){toast("A sala está em outra versão. Atualize o jogo do host e entre novamente.");setStatus("Versão incompatível","bad");resetNet();return;} if(m.t==="packReveal"){showPackReveal(m.crop||{e:"🎁",n:"Prêmio"},m.rarity||"special",m.cashText||"");return;} if(m.t==="roomActionError"){toast(m.text||"A ação não pôde ser concluída.");return;} if(m.t==="refund"){ S.seeds[m.crop]=(S.seeds[m.crop]||0)+1; }   else if(m.t==="got"){
      if(!m.sharedApplied){addItem(m.crop,m.mut,m.x);const st=S.stats;st.harvested++;if(m.mut==="giant")st.giantHarvests=(st.giantHarvests||0)+1;if(m.cb>st.bestCombo)st.bestCombo=m.cb;S.disc[m.crop+"|"+m.mut]=1;addXp(CROPS[m.crop].xp,true);}
@@ -275,7 +277,7 @@ function doExpand(){   const nx = S.size+1, d = DIMS[nx];
    window.addEventListener("resize",fitGridWidth,{passive:true});
    if(window.ResizeObserver&&!area.dataset.resizeObserved){const ro=new ResizeObserver(fitGridWidth);ro.observe(area.parentElement||area);area.dataset.resizeObserved="true";}
    function updateFarmCursor(){tiles.forEach((tile,i)=>tile?.classList.toggle("keyboard-selected",i===keyboardFarmIndex));}
-   function updateFarmProgressBars(){for(let i=0;i<F.t.length;i++){const t=F.t[i],bar=tiles[i]?.querySelector(".bar i"),timer=tiles[i]?.querySelector(".tile-time");if(bar&&t?.crop)bar.style.width=`${Math.max(0,Math.min(100,t.prog/Math.max(1,t.grow)*100))}%`;if(timer&&t?.crop&&t.stage<3)timer.textContent=shortTime(Math.ceil((t.grow-t.prog)/1000/growMultSafe(i)));}}
+   function updateFarmProgressBars(){for(let i=0;i<F.t.length;i++){const t=F.t[i],bar=tiles[i]?.querySelector(".bar i"),timer=tiles[i]?.querySelector(".tile-time");if(bar&&t?.crop)bar.style.width=`${Math.max(0,Math.min(100,t.prog/Math.max(1,t.grow)*100))}%`;if(timer&&t?.crop&&t.stage<3)timer.textContent=shortTime(t.eta!==null&&t.eta!==undefined?Number(t.eta):Math.ceil((t.grow-t.prog)/1000/growMultSafe(i)));}}
    document.addEventListener("keydown",event=>{
      const tutorial=$("tutorialModal");
      if(tutorial&&!tutorial.classList.contains("hidden")){if(event.key==="Escape"){event.preventDefault();event.stopPropagation();}return;}
@@ -297,8 +299,8 @@ const age = t => role==="client" ? (t.ra<0?1e9:t.ra+performance.now()-recvAt) : 
    if(!t.crop) return;
    const c=CROPS[t.crop]; d.classList.add("s"+t.stage,"m-"+t.mut);if(isTileReady(t)){d.classList.add("ready");d.dataset.ready="true";d.setAttribute("aria-label",`${c?.n||"Planta"} pronta para colher`);}else{d.dataset.ready="false";d.setAttribute("aria-label",`${c?.n||"Planta"} crescendo`);}
    const o=players[t.owner]; if(o){ const e=document.createElement("div"); e.className="owner"; e.style.background=o.color; d.appendChild(e); }   const p=document.createElement("div"); p.className="plant"; p.textContent=t.stage===1?"🌱":t.stage===2?"🌿":c.e; d.appendChild(p);
-   if(t.mut!=="normal"){ const e=document.createElement("span"); e.className="mk mk-"+t.mut; e.textContent=MUT[t.mut].i; d.appendChild(e); }   const sy=syn(i); if(sy.tip.length){ const e=document.createElement("span"); e.className="sy"; e.textContent="🤝"; d.appendChild(e); }   if(t.stage<3){ const b=document.createElement("div"); b.className="bar"; b.innerHTML=`<i style="width:${Math.min(100,t.prog/t.grow*100)}%"></i>`; d.appendChild(b); const tm=document.createElement("span");tm.className="tile-time";tm.textContent=shortTime(Math.ceil((t.grow-t.prog)/1000/growMultSafe(i)));d.appendChild(tm); }   d.title=`${c.n}${t.mut!=="normal"?" "+MUT[t.mut].n+" ("+MUT[t.mut].x+"x)":""}`+(t.stage<3?` — faltam ~${Math.ceil((t.grow-t.prog)/1000/growMultSafe(i))}s`:" — pronta!")+(sy.tip.length?"\n🤝 "+sy.tip.join("\n🤝 "):""); }
-function shortTime(seconds){seconds=Math.max(0,Math.floor(Number(seconds)||0));return seconds>=60?`${Math.floor(seconds/60)}m${String(seconds%60).padStart(2,"0")}`:`${seconds}s`;}
+   if(t.mut!=="normal"){ const e=document.createElement("span"); e.className="mk mk-"+t.mut; e.textContent=MUT[t.mut].i; d.appendChild(e); }     if(t.stage<3){ const b=document.createElement("div"); b.className="bar"; b.innerHTML=`<i style="width:${Math.min(100,t.prog/t.grow*100)}%"></i>`; d.appendChild(b); const tm=document.createElement("span");tm.className="tile-time";tm.textContent=shortTime(t.eta!==null&&t.eta!==undefined?Number(t.eta):Math.ceil((t.grow-t.prog)/1000/growMultSafe(i)));d.appendChild(tm); }   d.title=`${c.n}${t.mut!=="normal"?" "+MUT[t.mut].n+" ("+MUT[t.mut].x+"x)":""}`+(t.stage<3?` — faltam ~${(t.eta!==null&&t.eta!==undefined?Math.max(0,Number(t.eta)):Math.ceil((t.grow-t.prog)/1000/growMultSafe(i)))}s`:" — pronta!"); }
+function shortTime(seconds){seconds=Math.max(0,Math.ceil(Number(seconds)||0));return `${seconds}s`;}
 const growMultSafe = i => role==="client" ? 1 : Math.max(.1,growMult(i)); function renderFarm(){ F.t.forEach((_,i)=>renderTile(i)); updateFarmCursor(); updateFarmProgressBars(); }
    function isTileReady(t){
   if(!t||!t.crop)return false;
@@ -314,7 +316,7 @@ function sellKeys(keys){   let total=0,n=0;
    keys.forEach(k=>{ const q=S.items[k]||0; if(q>0){ total+=unitValue(k)*q; n+=q; delete S.items[k]; } });
    if(!n){ toast("Nada para vender!"); return; }   total=Math.round(total); awardCoins(total); S.stats.sold+=n; if(total>S.stats.bestSale) S.stats.bestSale=total;
    addXp(Math.ceil(n/5)); beep(900,.2); toast(`Vendeu ${n} itens por 💰${money(total)}`); floatText("+"+money(total),$("coins"),"#ffd54a"); updateUI(); save(); }
-function buySeed(c,n){const cr=CROPS[c];n=Math.max(1,Math.min(25,Math.floor(Number(n)||1)));if(!cr||cr.r==="special"||cr.seed<=0){toast("Semente inválida.");return false;}if(!cropUnlocked(cr)){toast(`🔒 ${cr.n} exige nível ${cr.lv} e ${cr.rebirthRequired||0} rebirth(s), além do bioma correto.`);return false;}const total=Math.ceil(cr.seed*n);if(!Number.isSafeInteger(total)||total<=0||S.coins<total){toast("Moedas insuficientes!");beep(150,.2,"square");return false;}S.coins-=total;S.seeds[c]=(S.seeds[c]||0)+n;S.stats.fruitBought=(S.stats.fruitBought||0)+n;S.stats.fruitSpend=(S.stats.fruitSpend||0)+total;if(!sel)sel=c;beep(500);updateUI();return true;}
+function buySeed(c,n){const cr=CROPS[c];n=Math.max(1,Math.min(100,Math.floor(Number(n)||1)));if(!cr||cr.r==="special"||cr.seed<=0){toast("Semente inválida.");return false;}if(!cropUnlocked(cr)){toast(`🔒 ${cr.n} exige nível ${cr.lv} e ${cr.rebirthRequired||0} rebirth(s), além do bioma correto.`);return false;}const total=Math.ceil(cr.seed*n);if(!Number.isSafeInteger(total)||total<=0||S.coins<total){toast("Moedas insuficientes!");beep(150,.2,"square");return false;}S.coins-=total;S.seeds[c]=(S.seeds[c]||0)+n;S.stats.fruitBought=(S.stats.fruitBought||0)+n;S.stats.fruitSpend=(S.stats.fruitSpend||0)+total;if(!sel)sel=c;beep(500);updateUI();return true;}
 function mysteryPackOdds(){const lvl=Math.max(0,Math.min(10,Number(S.upgrades?.packLuck)||0));const shift={common:-2,uncommon:.5,rare:.8,epic:.45,legendary:.18,mythic:.07,celestial:.035,divine:.018,supreme:.008,secret:.003};return PACK.odds.map(([r,w])=>[r,Math.max(.01,w+(shift[r]||0)*lvl)]);} let packRevealTarget=null; function showPackReveal(c,r,cashText=""){ const el=$("reveal"); if(!el)return; el.classList.remove("hidden"); el.textContent="🎁 Abrindo..."; beep(300,.6,"sawtooth"); setTimeout(()=>{el.innerHTML=`<div>${cropIcon(c,88)}<div>${esc(c.n)}</div><br><span style="color:${RAR[r]?.[1]||"#e84393"}">${RAR[r]?.[0]||"Especial"}</span><br><b style="display:block;margin-top:14px;font-size:1.15rem">${cashText}</b><br><small>clique para fechar</small></div>`;beep(r==="special"||r==="legendary"||r==="mythic"?1200:700,.4,"triangle");},S.reduce?100:1100); el.onclick=()=>el.classList.add("hidden"); } function openPack(){if(S.coins<PACK.cost){toast("Moedas insuficientes!");return;}const groups={};eligibleCrops().forEach(c=>(groups[c.r]??=[]).push(c));const odds=mysteryPackOdds().filter(([r])=>(groups[r]||[]).length);if(!odds.length){toast("Não há frutas liberadas para esta abertura.");return;}S.coins-=PACK.cost;const r=wpick(odds),c=rnd(groups[r]);addItem(c.id,"normal",1);const cashText="🍓 Você recebeu uma fruta! Esta abertura não oferece prêmio em dinheiro.";if(packRevealTarget&&packRevealTarget!=="host")reply(packRevealTarget,{t:"packReveal",crop:{id:c.id,e:c.e,n:c.n},rarity:r,cashText});else showPackReveal(c,r,cashText);packRevealTarget=null;updateUI();save();}
 function buyUpgrade(k){
   if(["speed","bonus"].includes(k)){const level=Number(S[k])||0,cost=upCost(level);if(level>=MAX_UPG||S.coins<cost){toast("Saldo insuficiente ou melhoria no máximo.");return false;}S.coins-=cost;S[k]=level+1;toast(`Melhoria ${k==="speed"?"Crescimento":"Bônus de venda"} no nível ${S[k]}!`);beep(700);updateUI();save();return true;}
@@ -402,14 +404,18 @@ function updateUI(){ refreshHudAndSeeds(); ({shop:renderShop,bag:renderBag,order
 function renderShop(){
   let h=`<h3>⬆ Melhorias básicas</h3>`+[["speed","⚡ Crescimento"],["bonus","💎 Bônus de venda"]].map(([k,n])=>`<div class="item"><span>${n} nv ${S[k]}/${MAX_UPG}</span><button class="small" data-a="upg" data-w="${k}" ${S[k]>=MAX_UPG||S.coins<upCost(S[k])?"disabled":""}>${S[k]>=MAX_UPG?"MAX":"💰"+money(upCost(S[k]))}</button></div>`).join("");
   h+=`<h3>✨ Melhorias avançadas</h3>`+Object.entries(EXTRA_UPGRADES).map(([k,u])=>{const lv=S.upgrades[k]||0,cost=extraUpgradeCost(k);return `<div class="item upgrade-item"><span>${u.emoji} <b>${u.name}</b> · Nv ${lv}/${u.max}<br><small>${u.desc}</small></span><button class="small" data-a="upg" data-w="${k}" ${lv>=u.max||S.coins<cost?"disabled":""}>${lv>=u.max?"MAX":"💰"+money(cost)}</button></div>`;}).join("");
-  h+=`<h3>🎁 Semente Misteriosa — 💰${money(PACK.cost)}</h3><div class="item"><small>Custa 5.000 moedas e entrega somente frutas já liberadas para seu nível e rebirth. Nunca oferece dinheiro.</small><button class="small" data-a="pack" ${S.coins<PACK.cost?"disabled":""}>Abrir</button></div>`;
+  const availablePackRarities=new Set(eligibleCrops().map(c=>c.r));
+  const weightedPackOdds=mysteryPackOdds().filter(([rarity])=>availablePackRarities.has(rarity));
+  const totalPackWeight=weightedPackOdds.reduce((sum,row)=>sum+row[1],0);
+  const packOddsRows=PACK.odds.map(([rarity])=>{const weight=weightedPackOdds.find(row=>row[0]===rarity)?.[1];const chance=weight&&totalPackWeight>0?`${(weight/totalPackWeight*100).toFixed(3).replace(".",",")}%`:"Bloqueada";return `<span class="pack-odds-row"><b>${RAR[rarity][0]}</b><strong>${chance}</strong></span>`;}).join("");
+  h+=`<h3>🎁 Semente Misteriosa — 💰${money(PACK.cost)}</h3><div class="item"><small>Custa 5.000 moedas e entrega somente frutas já liberadas para seu nível e rebirth. Nunca oferece dinheiro.</small><button class="small" data-a="pack" ${S.coins<PACK.cost?"disabled":""}>Abrir</button></div><div class="pack-odds"><b>🍀 Chances por raridade antes da compra</b><div>${packOddsRows}</div></div>`;
   const rarities=Object.keys(RAR).filter(r=>r!=="special"&&Object.values(CROPS).some(c=>c.r===r&&c.seed>0&&(Number(c.rebirthRequired)||0)<=(Number(S.rebirths)||0)));
   if(!rarities.includes(shopRarity))shopRarity=rarities[0]||"common";
   h+=`<h3>🌱 Sementes por raridade</h3><div class="shop-rarity-tabs">`+rarities.map(r=>`<button class="small ${shopRarity===r?"on":""}" data-a="shopRarity" data-r="${r}" style="--rc:${RAR[r][1]}">${RAR[r][0]}</button>`).join("")+`</div>`;
   const list=Object.values(CROPS).filter(c=>c.r===shopRarity&&c.seed>0&&(Number(c.rebirthRequired)||0)<=(Number(S.rebirths)||0)).sort((a,b)=>a.seed-b.seed||a.lv-b.lv||a.n.localeCompare(b.n));
   if(!list.length)h+=`<p class="hint">Essa raridade ainda não foi desbloqueada pelo rebirth.</p>`;
   const laterLocked=Object.values(CROPS).filter(c=>c.r===shopRarity&&c.seed>0&&(Number(c.rebirthRequired)||0)>(Number(S.rebirths)||0)).length;
-  list.forEach(c=>{const lk=!cropUnlocked(c);h+=`<div class="item ${lk?"lock":""}" style="--rc:${RAR[c.r][1]}"><span>${seedIcon(c,32)} <b>${c.n}</b> <small>⭐ ${c.xpPlant}+${c.xp} XP</small><br><small>Semente 💰${money(c.seed)} · Venda 💰${money(c.sell)} · ${Math.round(c.grow/1000)}s${lk?` · 🔒 Nv ${c.lv} · ${c.rebirthRequired||0} rebirth(s)`:""}</small></span><span class="btns">`+[1,5,10,15,25].map(n=>`<button class="small buy-quantity" data-a="buy" data-c="${c.id}" data-n="${n}" title="Preço unitário: ${money(c.seed)} · Total: ${money(c.seed*n)} · Venda estimada: ${money(c.sell*n)}" ${lk||S.coins<c.seed*n?"disabled":""}>x${n}<small>💰${money(c.seed*n)}<br>💵${money(c.sell*n)}</small></button>`).join("")+`</span></div>`;});
+  list.forEach(c=>{const lk=!cropUnlocked(c);h+=`<div class="item ${lk?"lock":""}" style="--rc:${RAR[c.r][1]}"><span>${seedIcon(c,32)} <b>${c.n}</b> <small>⭐ ${c.xpPlant}+${c.xp} XP</small><br><small>Semente 💰${money(c.seed)} · Venda 💰${money(c.sell)} · ${Math.round(c.grow/1000)}s${lk?` · 🔒 Nv ${c.lv} · ${c.rebirthRequired||0} rebirth(s)`:""}</small></span><span class="btns">`+[1,5,10,25,50,100].map(n=>`<button class="small buy-quantity" data-a="buy" data-c="${c.id}" data-n="${n}" title="Preço unitário: ${money(c.seed)} · Total: ${money(c.seed*n)} · Venda estimada: ${money(c.sell*n)}" ${lk||S.coins<c.seed*n?"disabled":""}>x${n}<small>💰${money(c.seed*n)}<br>💵${money(c.sell*n)}</small></button>`).join("")+`</span></div>`;});
   if(laterLocked)h+=`<p class="hint">🔒 ${laterLocked} semente(s) desta raridade serão liberadas em rebirths futuros.</p>`;
   $("tab-shop").innerHTML=h;
 }
@@ -462,8 +468,14 @@ function setStatus(t,c=""){ $("status").textContent=t; $("status").className="st
    ["roomArea","joinArea","leaveBtn"].forEach(i=>$(i).classList.add("hidden")); $("createBtn").disabled=$("joinBtn").disabled=false;
    setStatus("Jogando sozinho"); renderFarm(); updateUI(); }
 function readName(){const v=$("nameInput").value.trim();if(!v||/^jogador\s*\d*$/i.test(v)){toast("Digite um nome próprio antes de criar ou entrar em uma sala.");$("nameInput").focus();return false;}S.name=v.slice(0,14);$("nameInput").value=S.name;S.color=rnd(COLORS);players.host={name:S.name,color:S.color};return true;}
-const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join(""); function pushPlayers(){ broadcast({t:"players",players}); renderPlayers(); } $("createBtn").onclick=()=>{   if(typeof Peer==="undefined"){ toast("PeerJS não carregou (sem internet?)"); return; }   resetNet(); if(!readName())return; role="host"; myId="host"; setStatus("Criando sala...");
-   const go=()=>{     const code=randCode(); peer=new Peer("gag-"+code);
+const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join(""); function pushPlayers(){ broadcast({t:"players",players}); renderPlayers(); } function createPeer(peerId){
+  const configured=Array.isArray(window.GAG_CONFIG?.TURN_SERVERS)?window.GAG_CONFIG.TURN_SERVERS:[];
+  const iceServers=[{urls:"stun:stun.l.google.com:19302"},...configured];
+  const options={config:{iceServers,iceCandidatePoolSize:4}};
+  return peerId?new Peer(peerId,options):new Peer(options);
+}
+$("createBtn").onclick=()=>{   if(typeof Peer==="undefined"){ toast("PeerJS não carregou (sem internet?)"); return; }   resetNet(); if(!readName())return; role="host"; myId="host"; setStatus("Criando sala...");
+   const go=()=>{     const code=randCode(); peer=createPeer("gag-"+code);
      peer.on("open",()=>{ $("roomCode").textContent=code; $("roomArea").classList.remove("hidden"); $("leaveBtn").classList.remove("hidden"); $("createBtn").disabled=$("joinBtn").disabled=true; setStatus("Sala aberta! Passe o código ao amigo","ok"); });
      peer.on("error",e=>{ if(e.type==="unavailable-id"){ peer.destroy(); go(); } else setStatus("Erro: "+e.type,"bad"); });
      peer.on("connection",conn=>{       if(Object.keys(players).length+pendingConns.size>=10){ conn.on("open",()=>conn.close()); return; }       pendingConns.add(conn.peer); conn.on("open",()=>{ conns[conn.peer]=conn; });
@@ -485,7 +497,7 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
          else if(["plant","harvest"].includes(m.t)){m.from=conn.peer;hostApply(m);}       });
        conn.on("close",()=>{ pendingConns.delete(conn.peer); const p=players[conn.peer]; delete conns[conn.peer]; delete players[conn.peer]; delete book[conn.peer]; pushPlayers(); if(p) addChat("Sala","#888",p.name+" saiu"); });
      });
-   }; go(); }; $("joinBtn").onclick=()=>$("joinArea").classList.toggle("hidden"); $("connectBtn").onclick=()=>{   if(typeof Peer==="undefined"){ toast("PeerJS não carregou (sem internet?)"); return; }   const code=$("codeInput").value.trim().toUpperCase(); if(code.length!==4){ toast("Digite o código de 4 letras"); return; }   resetNet(); if(!readName())return; role="client"; setStatus("Conectando..."); peer=new Peer();
+   }; go(); }; $("joinBtn").onclick=()=>$("joinArea").classList.toggle("hidden"); $("connectBtn").onclick=()=>{   if(typeof Peer==="undefined"){ toast("PeerJS não carregou (sem internet?)"); return; }   const code=$("codeInput").value.trim().toUpperCase(); if(code.length!==4){ toast("Digite o código de 4 letras"); return; }   resetNet(); if(!readName())return; role="client"; setStatus("Conectando..."); peer=createPeer();
    peer.on("open",id=>{ myId=id; hostConn=peer.connect("gag-"+code,{reliable:true});
      const to=setTimeout(()=>{ if(!hostConn.open){ setStatus("Não encontrou a sala","bad"); resetNet(); } },8000);
      hostConn.on("open",()=>{ clearTimeout(to); hostConn.send({t:"hello",name:S.name,version:VER}); setStatus("Conectado à sala "+code,"ok"); $("leaveBtn").classList.remove("hidden"); $("createBtn").disabled=$("joinBtn").disabled=true; $("joinArea").classList.add("hidden"); });
@@ -509,8 +521,18 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
    document.addEventListener("webkitfullscreenchange",refreshFullscreenButton);
    refreshFullscreenButton();
    // A música é inicializada exclusivamente por js/audio.js.
-   $("sfxChk").checked=!!S.sfx; $("redChk").checked=!!S.reduce; $("sfxChk").onchange=$("redChk").onchange=updateUI; $("exportBtn").onclick=()=>{ save(); const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(Object.assign({},S,{farm:ownFarm}))],{type:"application/json"})); a.download="grow-a-garden-save.json"; a.click(); }; $("importBtn").onclick=()=>$("importFile").click(); $("importFile").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader();
-   r.onload=()=>{ try{ const j=JSON.parse(r.result); if(typeof j!=="object"||j===null) throw 0; saveBlocked=true; localStorage.setItem(KEY+"-bak",localStorage.getItem(KEY)||""); localStorage.setItem(KEY,JSON.stringify(Object.assign({},migrate(j),{farm:j.farm}))); location.reload(); }catch(x){ toast("Arquivo de save inválido"); } }; r.readAsText(f); }; 
+   function validateImportedSave(data){
+  if(!data||typeof data!=="object"||Array.isArray(data))return false;
+  const finite=(v,min,max)=>v===undefined||(typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max);
+  if(!finite(data.coins,0,1e15)||!finite(data.level,1,10000)||!finite(data.xp,0,1e12)||!finite(data.rebirths,0,10000))return false;
+  if(data.name!==undefined&&(typeof data.name!=="string"||data.name.length>32))return false;
+  if(data.seeds!==undefined&&(!data.seeds||typeof data.seeds!=="object"||Array.isArray(data.seeds)||Object.entries(data.seeds).some(([k,v])=>!CROPS[k]||!Number.isSafeInteger(v)||v<0||v>1e9)))return false;
+  if(data.items!==undefined&&(!data.items||typeof data.items!=="object"||Array.isArray(data.items)||Object.entries(data.items).some(([k,v])=>{const parts=String(k).split("|");return !CROPS[parts[0]]||!MUT[parts[1]]||!Number.isSafeInteger(v)||v<0||v>1e9;})))return false;
+  if(data.farm!==undefined){const f=data.farm;if(!f||typeof f!=="object"||!Number.isInteger(f.w)||!Number.isInteger(f.h)||f.w<3||f.h<3||f.w>14||f.h>14||!Array.isArray(f.t)||f.t.length!==f.w*f.h||f.t.length>196)return false;for(const tile of f.t){if(!tile||typeof tile!=="object"||(tile.crop!==null&&tile.crop!==undefined&&(typeof tile.crop!=="string"||!CROPS[tile.crop]))||!finite(tile.stage,0,3)||!finite(tile.prog,0,1e12)||!finite(tile.grow,0,1e12))return false;}}
+  return true;
+}
+  $("sfxChk").checked=!!S.sfx; $("redChk").checked=!!S.reduce; $("sfxChk").onchange=$("redChk").onchange=updateUI; $("exportBtn").onclick=()=>{ save(); const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(Object.assign({},S,{farm:ownFarm}))],{type:"application/json"})); a.download="grow-a-garden-save.json"; a.click(); }; $("importBtn").onclick=()=>$("importFile").click(); $("importFile").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader();
+   r.onload=()=>{ try{ const j=JSON.parse(r.result); if(!validateImportedSave(j)) throw new Error("invalid-save"); saveBlocked=true; const current=localStorage.getItem(KEY); if(current){let slot=0;try{slot=(Number(localStorage.getItem(KEY+"-bak-index"))||0)%5;}catch(_){}localStorage.setItem(KEY+"-bak-"+slot,current);localStorage.setItem(KEY+"-bak-index",String((slot+1)%5));localStorage.setItem(KEY+"-bak",current);} localStorage.setItem(KEY,JSON.stringify(Object.assign({},migrate(j),{farm:j.farm}))); location.reload(); }catch(x){ toast("Arquivo de save inválido ou com dados fora dos limites"); } }; r.readAsText(f); }; 
    const newSaveModal=$("newSaveConfirm");
    function openNewSaveConfirm(){
      if(role!=="solo"){toast("Saia da fazenda compartilhada antes de começar um novo jogo.");return;}
@@ -525,9 +547,24 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
    $("confirmNewSave")?.addEventListener("click",()=>{
      if(role!=="solo"){closeNewSaveConfirm();toast("Saia da fazenda compartilhada antes de apagar este save.");return;}
      saveBlocked=true;
-     const keysToClear=[KEY,KEY+"-bak",OLD,OLD+"-bak","gag-save-v14.5","gag-save-v14.5-bak","gag-save-v14.4","gag-save-v14.4-bak","gag-save-v14.3","gag-save-v14.3-bak","gag-save-v14.2","gag-save-v14.2-bak","gag-save-v14.1","gag-save-v14.1-bak","gag-save-v14.0","gag-save-v14.0-bak"];
+     const keysToClear=[KEY,KEY+"-bak",KEY+"-bak-0",KEY+"-bak-1",KEY+"-bak-2",KEY+"-bak-3",KEY+"-bak-4",OLD,OLD+"-bak","gag-save-v14.5","gag-save-v14.5-bak","gag-save-v14.4","gag-save-v14.4-bak","gag-save-v14.3","gag-save-v14.3-bak","gag-save-v14.2","gag-save-v14.2-bak","gag-save-v14.1","gag-save-v14.1-bak","gag-save-v14.0","gag-save-v14.0-bak"];
      keysToClear.forEach(k=>localStorage.removeItem(k));
      location.reload();
    }); $("nameInput").value=S.name;
    buildGrid(); renderFarm(); updateHud(); updateUI();
   if(Number(S.offlineReadyCount)>0){const n=Number(S.offlineReadyCount);toast(`🌤️ Enquanto você estava fora, ${n} planta(s) ficaram prontas para colher!`);S.offlineReadyCount=0;save();}
+
+// API somente de leitura para o renderizador isométrico.
+window.GAG_WORLD_SOURCE = () => ({ farm: F, crops: CROPS, biome: S.activeBiome || "garden", players: Object.values(players || {}) });
+
+function showWelcomeBack(){
+  const modal=$("welcomeBackModal");if(!modal||offlineAwayMs<60000)return;
+  const elapsed=Math.floor(offlineAwayMs/1000),hours=Math.floor(elapsed/3600),minutes=Math.floor((elapsed%3600)/60);
+  const awayLabel=hours>0?`${hours}h ${minutes}min`:`${Math.max(1,minutes)}min`;
+  const ready=Math.max(0,Number(S.offlineReadyCount)||0);
+  $("welcomeBackTitle").textContent="🌤️ Bem-vindo de volta!";
+  $("welcomeBackBody").textContent=`Você ficou fora por ${awayLabel}. ${ready>0?`${ready} planta(s) ficaram prontas para colher.`:"Suas plantas continuaram crescendo, mas nenhuma nova colheita ficou pronta."} Não houve vendas nem ganhos automáticos enquanto você esteve fora.`;
+  modal.classList.remove("hidden");
+}
+$("welcomeBackClose")?.addEventListener("click",()=>{$("welcomeBackModal")?.classList.add("hidden");});
+setTimeout(showWelcomeBack,650);

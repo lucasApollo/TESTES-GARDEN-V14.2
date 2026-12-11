@@ -20,19 +20,19 @@ function parseArray(source, name) {
 }
 
 const html = read("index.html"), configSource = read("js/config.js"), core = read("js/core.js"), systems = read("js/systems.js"), room = read("js/room-enhancements.js"), prefs = read("js/preferences.js");
-const scriptFiles = ["js/config.js", "js/audio.js", "js/core.js", "js/systems.js", "js/room-enhancements.js", "js/preferences.js"];
-const cssFiles = ["style.css", "menu.css", "biomes.css", "animations.css", "theme-cute.css", "theme-dark.css", "theme-v14.5.css", "layout-v14.5.css"];
+const scriptFiles = ["js/bootstrap.js", "js/config.js", "js/audio.js", "js/core.js", "js/systems.js", "js/room-enhancements.js", "js/preferences.js", "js/world3d.js"];
+const cssFiles = ["styles-v14.8.css"];
 
-check("Sintaxe JavaScript dos seis módulos", () => { for (const file of scriptFiles) new vm.Script(read(file), { filename: file }); });
+check("Sintaxe JavaScript dos módulos e bootstrap", () => { for (const file of scriptFiles) new vm.Script(read(file), { filename: file }); });
 check("Parsing das folhas CSS", () => { for (const file of cssFiles) postcss.parse(read(file), { from: file }); });
 check("HTML sem IDs duplicados", () => { const ids=[...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m=>m[1]);assert.ok(ids.length>=75);assert.equal(new Set(ids).size,ids.length); });
 check("Todas as referências locais do HTML existem", () => {
   const refs=[...html.matchAll(/\b(?:src|href)=["']([^"']+)["']/g)].map(m=>m[1]);
   for(const ref of refs){if(/^(?:https?:|data:|#|mailto:|javascript:)/i.test(ref))continue;const clean=decodeURIComponent(ref.split(/[?#]/,1)[0]);assert.ok(fs.existsSync(path.join(root,clean)),`missing ${ref}`);}
 });
-check("Versão 14.5 e cache uniforme", () => {
-  const ctx={window:{}};vm.runInNewContext(configSource,ctx);assert.equal(ctx.window.GAG_CONFIG.VERSION,14.5);assert.equal(ctx.window.GAG_CONFIG.SAVE_KEY,"gag-save");assert.equal(ctx.window.GAG_CONFIG.PREFS_KEY,"gag-prefs-v14.5");
-  assert.match(html,/Grow a Garden 2D — v14\.5/);for(const f of cssFiles)assert.ok(html.includes(`${f}?v=14.5`),`missing cache tag ${f}`);for(const f of scriptFiles)assert.ok(html.includes(`${f}?v=14.5`),`missing script cache tag ${f}`);
+check("Versão 14.8 e cache uniforme", () => {
+  const ctx={window:{}};vm.runInNewContext(configSource,ctx);assert.equal(ctx.window.GAG_CONFIG.VERSION,14.8);assert.equal(ctx.window.GAG_CONFIG.SAVE_KEY,"gag-save");assert.equal(ctx.window.GAG_CONFIG.PREFS_KEY,"gag-prefs-v14.8");
+  assert.match(html,/Grow a Garden 2D — v14\.8/);for(const f of cssFiles)assert.ok(html.includes(`${f}?v=14.8`),`missing cache tag ${f}`);assert.ok(html.includes("js/bootstrap.js?v=14.8"));const bootstrap=read("js/bootstrap.js");for(const f of scriptFiles.slice(1))assert.ok(bootstrap.includes(`${f}?v=14.8`),`missing script cache tag ${f}`);
 });
 
 const raw=parseArray(core,"RAW"),endFruits=parseArray(core,"END_FRUITS"),ascended=parseArray(core,"ASCENDED_FRUITS");
@@ -64,7 +64,7 @@ check("Farm usa largura e altura, zoom e modo mover/plantar no toque",()=>{
   assert.match(core,/Math\.min\(availableW-12,availableH-12,920\)/);assert.match(core,/farmZoomOut/);assert.match(html,/id="farmZoomIn"/);assert.match(html,/id="farmPanToggle"/);assert.match(core,/classList\.contains\("pan-mode"\)/);assert.match(core,/pointermove/);assert.match(core,/clickTile\(index\)/);
   assert.match(read("layout-v14.5.css"),/\.farm-viewport\.pan-mode #gameArea/);
 });
-check("Cada canteiro mostra o tempo restante",()=>{assert.match(core,/tm\.className="tile-time"/);assert.match(core,/updateFarmProgressBars/);assert.match(core,/if\(\+\+tickN%3===0\)\{updateFarmProgressBars\(\);broadcastFarm\(\);\}/);});
+check("Cada canteiro mostra o tempo restante",()=>{assert.match(core,/tm\.className="tile-time"/);assert.match(core,/updateFarmProgressBars/);assert.match(core,/updateFarmProgressBars\(\);if\(\+\+tickN%3===0\)broadcastFarm\(\);/);assert.match(core,/return `\$\{seconds\}s`/);});
 check("Aviso de plantas prontas após ausência",()=>{assert.match(core,/lastSeenAt/);assert.match(core,/12\*60\*60\*1000/);assert.match(core,/offlineReadyCount/);assert.match(core,/Enquanto você estava fora/);});
 check("XP base usa tempo de espera, sem saltos acima de 3× a cenoura",()=>{assert.match(core,/c\.xpPlant=i===0\?1:i===1\?2/);assert.match(core,/const total=i===0\?4:i===1\?7:Math\.min\(3000,Math\.round\(seconds\*2\)\)/);assert.match(core,/seconds\*1000/);});
 check("Sementes são exibidas em pacotinhos e frutas usam SVGs individuais",()=>{assert.match(core,/function seedIcon\(c,size=30\)/);assert.match(core,/class="seed-pack"/);assert.match(core,/assets\/fruits\//);});
@@ -74,8 +74,8 @@ check("Missões: dez diárias e setenta semanais, progressão semanal mais exige
 check("Ovo Legends custa 30 milhões e só entrega Cachorro Orelha",()=>{assert.match(systems,/legends:\{cost:30000000,level:56,rebirth:9\}/);assert.match(systems,/const ORELHA_CHANCE=\[\.001,\.005,\.01,\.015,\.02,\.025,\.03,\.035,\.04,\.045,\.05,\.055\]/);assert.match(systems,/const rar=tier==="legends"\?"legends"/);assert.match(systems,/EGG_ODDS\.legends=\[\["legends",1\]\]/);assert.doesNotMatch(systems,/cost:187500000/);});
 check("O Cachorro Orelha é categoria Legends e usa habilidades integradas",()=>{assert.match(systems,/PET_CATALOG_TIERS=\[\.\.\.PET_TIERS,"legends"\]/);assert.match(systems,/PETS\.push\(\{id:"orelha"/);assert.match(systems,/p\.kind==="orelha"/);assert.match(systems,/\["harvest","seed","burst","xp","extra","mutation"\]/);});
 check("Painel de probabilidades mantém estado ao atualizar",()=>{assert.match(systems,/previouslyOpen=new Set/);assert.match(systems,/dataset\.eggKey/);assert.match(systems,/detailsOpen=previouslyOpen\.has\(t\)/);});
-check("Tutorial obrigatório usa 3 segundos e não tem pular",()=>{assert.match(systems,/const TUTORIAL_STEP_MS=3000/);assert.match(systems,/aguarde 3 segundos/);assert.match(systems,/if\(!tutorialReady\)\{toast/);assert.doesNotMatch(html,/tutorialSkip|tutorialClose|Pular tutorial|Fechar tutorial/);});
-check("Spotify aceita somente link de música ou playlist e usa embed oficial",()=>{assert.match(prefs,/const match = url\.pathname\.match\(.*\(track\|playlist\)/);assert.match(prefs,/encrypted-media/);assert.match(prefs,/https:\/\/open\.spotify\.com\/embed/);assert.match(prefs,/parseSpotifyLink/);assert.match(html,/somente o link de uma música ou de uma playlist/);});
+check("Tutorial obrigatório avança sem espera e sem mensagem de atraso",()=>{assert.doesNotMatch(systems,/TUTORIAL_STEP_MS|Aguarde 3s|aguarde 3 segundos/);assert.match(systems,/next\.disabled=false/);assert.doesNotMatch(html,/tutorialSkip|tutorialClose|Pular tutorial|Fechar tutorial|3 segundos de leitura/);assert.match(html,/avance quando estiver pronto/i);});
+check("Player aceita Spotify, Deezer, YouTube e eSound",()=>{assert.match(prefs,/provider:"Spotify"/);assert.match(prefs,/provider:"Deezer"/);assert.match(prefs,/provider:host\.includes\("youtube"\)/);assert.match(prefs,/provider:"eSound"/);assert.match(prefs,/encrypted-media/);assert.match(prefs,/parseMusicLink/);assert.match(html,/Coloque o link da sua playlist\/música/);});
 check("Modo escuro define contraste para texto, cards, inputs, pets, missões e ovos",()=>{const dark=read("theme-dark.css");for(const selector of ["body.dark-mode{","body.dark-mode .card h3","body.dark-mode .item","body.dark-mode input","body.dark-mode .mission-row","body.dark-mode .egg-odds-list","body.dark-mode .pet-egg-legends","body.dark-mode .tx-request-card"])assert.ok(dark.includes(selector),`missing ${selector}`);assert.match(dark,/color:#e8efe9!important/);});
 check("Cabeçalho mantém título preto em todos os biomas e temas",()=>{assert.match(read("layout-v14.5.css"),/header h1\{color:#111!important/);assert.match(read("theme-dark.css"),/header h1\{[^}]*color:#111!important/s);});
 check("Compra e venda de clientes exigem aprovação do host",()=>{assert.match(room,/transactionRequest/);assert.match(room,/actions\.txAccept/);assert.match(room,/actions\.txReject/);assert.match(room,/actions\.txIgnore/);assert.match(room,/txIgnoreUntil\.set\(request\.from,Date\.now\(\)\+180000\)/);assert.match(room,/txSeenRequests/);assert.match(room,/txQueue\.values\(\)/);});
@@ -86,5 +86,19 @@ check("Expulsão informa participante e fecha conexão",()=>{assert.match(room,/
 check("Fazenda compartilhada e colheita total para todos continuam",()=>{assert.match(room,/actions\.harvestAll/);assert.match(room,/roomRequest\("harvestAll"/);assert.match(core,/const ROOM_SHARED_KEYS = \[/);assert.match(core,/function loadFarm\(/);});
 check("Fusão, rankings e trocas continuam removidos",()=>{assert.doesNotMatch(html,/data-tab="lab"|id="tab-lab"/);assert.doesNotMatch([html,...scriptFiles.map(read),...cssFiles.map(read)].join("\n"),/supabase|rankings?|\btrade\b/i);});
 check("Pontos críticos não atualizam a página inteira nem deixam rolagem global",()=>{assert.match(core,/renderFarm\(\);/);assert.match(core,/updateFarmProgressBars\(\)/);assert.match(read("layout-v14.5.css"),/overflow:hidden!important/);assert.doesNotMatch(core,/location\.reload\(\).*save\(\)/);});
+
+
+check("Aprovação de compras e vendas em fila FIFO com uma notificação por vez",()=>{assert.match(room,/sort\(\(a,b\)=>a\.at-b\.at\)\[0\]/);assert.match(room,/hostApprovalOverlay/);assert.match(room,/txIgnoreUntil\.set\(request\.from,Date\.now\(\)\+180000\)/);assert.match(room,/transactionRequestToHost\("sell"/);});
+check("Quantidades de compra até 100",()=>{assert.match(core,/\[1,5,10,25,50,100\]/);assert.match(room,/qty>100/);});
+check("Backups rotativos e validação do save importado",()=>{assert.match(core,/KEY\+"-bak-"\+slot/);assert.match(core,/function validateImportedSave/);assert.match(core,/validateImportedSave\(j\)/);});
+check("Semente Misteriosa exibe chances antes da compra",()=>{assert.match(core,/Chances por raridade antes da compra/);assert.match(core,/packOddsRows/);});
+check("Expansão de raridades em duas metades por rebirth",()=>{assert.match(core,/rebirthRarities=\["epic","legendary","mythic","celestial","divine","supreme","secret"\]/);assert.match(core,/midpoint=Math\.ceil\(sequence\.length\/2\)/);});
+check("Visualização isométrica e controles mobile",()=>{assert.match(html,/id="world3dView"/);assert.match(html,/id="world3dToggle"/);assert.match(read("js/bootstrap.js"),/js\/world3d\.js\?v=14\.8/);const css=read("styles-v14.8.css");assert.match(css,/@media\(max-width:700px\)/);assert.match(css,/min-height: var\(--touch-target\)/);});
+check("PeerJS sem document.write e com configuração TURN",()=>{assert.doesNotMatch(html,/document\.write/);assert.match(core,/GAG_CONFIG\?\.TURN_SERVERS/);assert.match(configSource,/TURN_SERVERS/);});
+
+
+check("Sinergia entre plantas vizinhas removida",()=>{assert.doesNotMatch(core,/function syn\(|syn\(i\)|Sombra do milho|Pepino vizinho|Cebola protege/);});
+check("Menu em cartões e acessível por toque",()=>{const css=read("styles-v14.8.css");assert.match(css,/\.menu-group\s*\{/);assert.match(css,/\.menu-drawer \.tabs/);assert.match(css,/min-height:46px/);assert.match(css,/body\.dark-mode \.menu-group/);});
+check("Tela de boas-vindas após ausência",()=>{assert.match(html,/id="welcomeBackModal"/);assert.match(core,/showWelcomeBack/);assert.match(core,/Não houve vendas nem ganhos automáticos/);});
 
 if(!process.exitCode)console.log(`\n${passed} verificações estáticas/estruturais passaram.`);

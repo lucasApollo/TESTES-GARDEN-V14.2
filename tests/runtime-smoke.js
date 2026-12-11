@@ -81,7 +81,7 @@ runScoped("js/room-enhancements.js",'window.__testTx={txQueue,txIgnoreUntil,txLa
 run("js/preferences.js");
 
 test("Inicialização do jogo no DOM simulado",()=>{
-  assert.equal(vm.runInContext("VER",context),14.5);
+  assert.equal(vm.runInContext("VER",context),14.8);
   assert.ok(vm.runInContext("S && F && Array.isArray(F.t)",context));
   assert.ok(vm.runInContext("typeof actions.tab === 'function'",context));
   assert.ok(vm.runInContext("typeof clickTile === 'function'",context));
@@ -139,9 +139,9 @@ test("Preços de venda sobem por raridade e cada unidade é inteira",()=>{
     const rarities=["common","uncommon","rare","epic","legendary","mythic","celestial","divine","supreme","secret"];
     return {margins:rarities.map(r=>SELL_MARGIN[r]), common:cropSellPrice(100,"common"),secret:cropSellPrice(100,"secret"),unit:unitValue("carrot|normal|1.00"),money:money(1234.7)};
   })()`,context);
-  assert.deepEqual(Array.from(result.margins),[1.5,1.6,1.7,1.8,1.9,2,2.1,2.2,2.3,2.5]);
-  assert.equal(result.common,150);
-  assert.equal(result.secret,250);
+  assert.deepEqual(Array.from(result.margins),[1.47,1.57,1.67,1.77,1.87,1.97,2.07,2.17,2.27,2.47]);
+  assert.equal(result.common,147);
+  assert.equal(result.secret,247);
   assert.equal(Number.isInteger(result.unit),true);
   assert.equal(result.money,"1.235");
 });
@@ -151,7 +151,7 @@ test("XP exige mais trabalho e sementes tiveram aumento de preço",()=>{
   assert.equal(values.xp1,80);
   assert.ok(values.xp5>48*Math.pow(5,1.85));
   assert.ok(values.xp10>48*Math.pow(10,1.85));
-  assert.equal(values.carrot,Math.ceil(values.carrotBase*1.30));
+  assert.equal(values.carrot,Math.ceil(values.carrotBase*1.45));
   assert.ok(values.level10>0);
 });
 
@@ -394,10 +394,10 @@ test("Renderização da enciclopédia não contém fusões nem híbridas",()=>{
   assert.doesNotMatch(get("tab-book").innerHTML,/Fusão|laboratório|híbrida/i);
 });
 
-test("Botões da loja usam quantidades x1, x5, x10, x15 e x25",()=>{
+test("Botões da loja usam quantidades x1, x5, x10, x25, x50 e x100",()=>{
   vm.runInContext('S.level=56;S.rebirths=10;S.coins=999999999;S.activeBiome="garden";S.unlockedBiomes=["garden"];actions.tab({tab:"shop"})',context);
   const markup=get("tab-shop").innerHTML;
-  for(const quantity of [1,5,10,15,25]) assert.match(markup,new RegExp(`data-n="${quantity}"`));
+  for(const quantity of [1,5,10,25,50,100]) assert.match(markup,new RegExp(`data-n="${quantity}"`));
 });
 
 test("Histórico de compras permanece privado ao host e guarda entradas locais",()=>{
@@ -415,8 +415,8 @@ test("Tabela XP: cenoura 1+3, batata 2+5, teto 3.000 e taxa até 3×",()=>{
   assert.equal(result.max,3000);
   assert.ok(result.maxRate<=result.carrot.rate*3+0.001,`XP/sec máximo ${result.maxRate}, cenoura ${result.carrot.rate}`);
   assert.ok(Math.max(...result.table.map(x=>x.grow))<=1500);
-  fs.writeFileSync(path.join(root,"TABELA-XP-v14.5.json"),JSON.stringify(result.table,null,2));
-  fs.writeFileSync(path.join(root,"TABELA-XP-v14.5.md"),"# Tabela de XP — Grow a Garden 2D v14.5\n\nXP por plantar + colher; taxa é XP total dividido pelo tempo de crescimento.\n\n| Planta | Tempo (s) | Plantar | Colher | Total | XP/s |\n|---|---:|---:|---:|---:|---:|\n"+result.table.map(x=>`| ${x.name.replace(/\|/g,"/")} | ${x.grow} | ${x.plant} | ${x.harvest} | ${x.total} | ${x.rate} |`).join("\n")+"\n");
+  fs.writeFileSync(path.join(root,"TABELA-XP-v14.8.json"),JSON.stringify(result.table,null,2));
+  fs.writeFileSync(path.join(root,"TABELA-XP-v14.8.md"),"# Tabela de XP — Grow a Garden 2D v14.8\n\nXP por plantar + colher; taxa é XP total dividido pelo tempo de crescimento.\n\n| Planta | Tempo (s) | Plantar | Colher | Total | XP/s |\n|---|---:|---:|---:|---:|---:|\n"+result.table.map(x=>`| ${x.name.replace(/\|/g,"/")} | ${x.grow} | ${x.plant} | ${x.harvest} | ${x.total} | ${x.rate} |`).join("\n")+"\n");
 });
 
 test("Há pelo menos 10 missões diárias e exatamente 70 semanais mais difíceis",()=>{
@@ -452,6 +452,60 @@ test("Novo jogo: Cancelar preserva save; confirmar apaga só o save e mantém pr
   assert.equal(storage.has("gag-save-bak"),false);
   assert.equal(storage.get("gag-spotify-embed-v1"),"https://open.spotify.com/track/123ABC");
   assert.equal(storage.get("gag-theme-dark-v1"),"dark");
+});
+
+
+test("Cliente gera pedido de compra para o host sem comprar localmente",()=>{
+  vm.runInContext(`role="client";hostConn={open:true,sent:[],send(m){this.sent.push(m)}};S.coins=100000;S.seeds={carrot:0};actions.txClearBuy();actions.buy({c:"carrot",n:25});`,context);
+  const before=vm.runInContext('({coins:S.coins,seeds:S.seeds.carrot||0})',context);
+  vm.runInContext('actions.txSubmitBuy()',context);
+  const packet=vm.runInContext('hostConn.sent[hostConn.sent.length-1]',context);
+  assert.equal(packet.t,"roomCommand");assert.equal(packet.action,"transactionRequest");assert.equal(packet.payload.kind,"buy");assert.equal(packet.payload.items[0].qty,25);
+  assert.equal(before.coins,100000);assert.equal(before.seeds,0);
+  vm.runInContext('handle({t:"transactionStatus",status:"rejected",message:"Encerrado no teste"})',context);
+});
+
+test("Cliente gera pedidos de venda individual e vender tudo sem executar localmente",()=>{
+  vm.runInContext(`txNoop=0;role="client";hostConn={open:true,sent:[],send(m){this.sent.push(m)}};S.items={"carrot|normal|1.00":4,"potato|normal|1.00":3};`,context);
+  vm.runInContext('actions.sell({k:"carrot|normal|1.00"})',context);
+  let packet=vm.runInContext('hostConn.sent[hostConn.sent.length-1]',context);
+  assert.equal(packet.action,"transactionRequest");assert.equal(packet.payload.kind,"sell");assert.equal(packet.payload.items[0].qty,4);
+  vm.runInContext('handle({t:"transactionStatus",status:"rejected",message:"Encerrado no teste"})',context);
+  vm.runInContext('actions.sellAll()',context);
+  packet=vm.runInContext('hostConn.sent[hostConn.sent.length-1]',context);
+  assert.equal(packet.payload.items.length,2);assert.equal(packet.payload.items[1].qty,3);
+  assert.equal(vm.runInContext('S.items["carrot|normal|1.00"]',context),4);
+});
+
+test("Handshake do host recebe cliente e aprova pedido pela conexão de sala simulada",()=>{
+  class FakeHostPeer {
+    constructor(id,options){this.id=id;this.options=options;this.handlers={};this.destroyed=false;FakeHostPeer.last=this;}
+    on(name,fn){this.handlers[name]=fn;}
+    destroy(){this.destroyed=true;}
+  }
+  context.Peer=FakeHostPeer;
+  get("nameInput").value="HostTeste";
+  vm.runInContext(`role="solo";hostConn=null;peer=null;S.tutorialSeen=true;S.coins=100000;S.seeds={carrot:0};S.items={};S.activeBiome="garden";S.unlockedBiomes=["garden"];S.level=56;S.rebirths=10;F=newFarm(3,3);ownFarm=F;F.t.forEach(t=>{t.crop=null;t.mut="normal";});`,context);
+  get("createBtn").onclick();
+  const peer=FakeHostPeer.last;assert.ok(peer);assert.equal(typeof peer.handlers.connection,"function");
+  peer.handlers.open("gag-ABCD");
+  const conn={peer:"cliente-integracao",open:false,handlers:{},sent:[],on(name,fn){this.handlers[name]=fn;},send(message){this.sent.push(message);},close(){this.open=false;this.handlers.close?.();}};
+  peer.handlers.connection(conn);conn.open=true;conn.handlers.open();
+  conn.handlers.data({t:"hello",name:"ClienteTeste",version:14.8});
+  assert.equal(vm.runInContext('players["cliente-integracao"].name',context),"ClienteTeste");
+  assert.ok(conn.sent.some(message=>message.t==="farm"));
+  conn.handlers.data({t:"roomCommand",action:"transactionRequest",payload:{kind:"buy",requestId:"handshake-buy-001",items:[{cropId:"carrot",qty:5}]}});
+  const queueSize=vm.runInContext('window.__testTx.txQueue.size',context);assert.equal(queueSize,1);
+  const coinsBefore=vm.runInContext('S.coins',context);
+  const requestId=vm.runInContext('[...window.__testTx.txQueue.keys()][0]',context);
+  // Aceita o identificador obtido do próprio pedido, sem criar um pedido artificial.
+  context.__integrationRequestId=requestId;
+  vm.runInContext('actions.txAccept({id:globalThis.__integrationRequestId})',context);
+  assert.equal(vm.runInContext('window.__testTx.txQueue.size',context),0);
+  assert.equal(vm.runInContext('S.seeds.carrot',context),5);
+  assert.ok(vm.runInContext('S.coins',context)<coinsBefore);
+  assert.ok(conn.sent.some(message=>message.t==="transactionStatus"&&message.status==="accepted"));
+  context.Peer=undefined;
 });
 
 console.log(results.join("\n"));
