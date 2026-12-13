@@ -40,7 +40,7 @@ for (const m of html.matchAll(/\bid=["']([^"']+)["']/g)) get(m[1]);
 const document = {
   hidden:false, body:get("body"), documentElement:get("html"), fullscreenElement:null,
   getElementById:get,
-  querySelectorAll:()=>[],
+  querySelectorAll:()=>[], querySelector:()=>null,
   createElement:t=>{const e=new MockElement(t);e.tagName=String(t).toUpperCase();return e;},
   createTextNode:t=>({textContent:String(t)}),
   addEventListener(){}, removeEventListener(){}, dispatchEvent(){},
@@ -75,13 +75,41 @@ function runScoped(file, exposure){
 const results=[];
 function test(name,fn){try{fn();results.push(`PASS ${name}`);}catch(e){results.push(`FAIL ${name}: ${e.stack||e.message}`);}}
 
-run("js/config.js");run("js/audio.js");run("js/core.js");
+run("js/config.js");run("js/audio.js");run("js/core.js");vm.runInContext('window.__testCore={handle,act,hostApply,farmMsg,broadcastFarm,activeRoomConnections,getSharedSnapshot,applySharedSnapshot,handleHostTransfer};',context);
 runScoped("js/systems.js",'window.__testPets={ORELHA_CHANCE,EGG_INFO,EGG_ODDS,EGG_TIERS,PETS,PET_CATALOG_TIERS,hatchEgg};');
 runScoped("js/room-enhancements.js",'window.__testTx={txQueue,txIgnoreUntil,txLastRequestAt,txSeenRequests};');
 run("js/preferences.js");
 
+test("Transferência de host promove o participante escolhido e reabre o mesmo código de sala",()=>{
+  const pending=[];
+  context.setTimeout=(fn)=>{pending.push(fn);return pending.length;};
+  context.clearTimeout=()=>{};
+  class MockPeer {
+    static instances=[];
+    constructor(id){this.id=id||"temporary-peer";this.events={};this.destroyed=false;MockPeer.instances.push(this);}
+    on(name,fn){this.events[name]=fn;return this;}
+    destroy(){this.destroyed=true;}
+    reconnect(){}
+    emit(name,value){this.events[name]?.(value);}
+  }
+  context.Peer=MockPeer;
+  vm.runInContext(`role="client";myId="peer-next";players["peer-next"]={name:"Novo host",color:"#123456",lv:9,coins:500,hv:7};hostConn={close(){}};peer={destroy(){},on(){}};personalRoomBackup={state:cloneData(S),farm:cloneData(ownFarm)};`,context);
+  context.window.__testCore.handleHostTransfer({successor:"peer-next",code:"ABCD",session:"handoff-session"});
+  assert.ok(pending.length>0,"promotion timer not scheduled");
+  pending.shift()();
+  const promoted=MockPeer.instances.at(-1);
+  assert.equal(promoted.id,"gag-ABCD");
+  promoted.emit("open");
+  assert.equal(vm.runInContext('role',context),"host");
+  assert.equal(vm.runInContext('myId',context),"host");
+  assert.equal(get("roomCode").textContent,"ABCD");
+  assert.equal(vm.runInContext('roomSessionId',context),"handoff-session");
+  assert.ok(vm.runInContext('!!personalRoomBackup',context),"personal save backup was lost during promotion");
+  vm.runInContext("resetNet()",context);
+});
+
 test("Inicialização do jogo no DOM simulado",()=>{
-  assert.equal(vm.runInContext("VER",context),14.8);
+  assert.equal(vm.runInContext("VER",context),15.0);
   assert.ok(vm.runInContext("S && F && Array.isArray(F.t)",context));
   assert.ok(vm.runInContext("typeof actions.tab === 'function'",context));
   assert.ok(vm.runInContext("typeof clickTile === 'function'",context));
@@ -235,7 +263,7 @@ test("Spotify aceita link de playlist e rejeita domínios falsos",()=>{
   assert.equal(valid.type,"playlist");
   assert.equal(valid.id,"37i9dQZF1DXcBWIGoYBM5M");
   assert.equal(track.type,"track");
-  assert.equal(album,null);
+  assert.deepEqual({type:album.type,id:album.id},{type:"album",id:"123ABC"});
   assert.equal(invalid,null);
 });
 
@@ -344,6 +372,72 @@ test("Solicitação rejeita quantidade inválida antes de entrar na fila",()=>{
   assert.equal(vm.runInContext('__invalidReply.status',context),'error');
 });
 
+test("Plantio do cliente é validado no host e replicado para todos os participantes",()=>{
+  vm.runInContext(`
+    role="host";myId="host";roomSessionId="sync-room";farmRevision=0;lastFarmRevision=0;
+    S.coins=500;S.level=1;S.rebirths=0;S.activeBiome="garden";S.unlockedBiomes=["garden"];
+    S.seeds={carrot:2};S.items={};F=ownFarm;F.t=F.t.map(()=>mkTile());
+    players.peerOne={name:"Jogador A",color:"#f00",lv:1,coins:500,hv:0};
+    players.peerTwo={name:"Jogador B",color:"#00f",lv:1,coins:500,hv:0};
+    conns.peerOne={open:true,packets:[],send(m){this.packets.push(JSON.parse(JSON.stringify(m)));}};
+    conns.peerTwo={open:true,packets:[],send(m){this.packets.push(JSON.parse(JSON.stringify(m)));}};
+    hostApply({t:"plant",i:0,crop:"carrot",from:"peerOne",actionId:"sync-plant-1",session:"sync-room"});
+    globalThis.__syncPacketA=conns.peerOne.packets.filter(p=>p.t==="farm").at(-1);
+    globalThis.__syncPacketB=conns.peerTwo.packets.filter(p=>p.t==="farm").at(-1);
+  `,context);
+  const packetA=context.__syncPacketA,packetB=context.__syncPacketB;
+  assert.ok(packetA&&packetB,"host must broadcast a farm snapshot to both clients");
+  assert.equal(packetA.t,"farm");assert.equal(packetB.t,"farm");
+  assert.equal(packetA.tl[0].crop,"carrot");assert.equal(packetB.tl[0].crop,"carrot");
+  assert.equal(packetA.shared.seeds.carrot,1);assert.equal(packetB.shared.seeds.carrot,1);
+  context.__packetForClient=JSON.parse(JSON.stringify(packetB));
+  vm.runInContext(`role="client";myId="peerTwo";roomSessionId="sync-room";lastFarmRevision=0;F=ownFarm;hostConn={open:true,send(){}};window.__testCore.handle(__packetForClient);`,context);
+  assert.equal(vm.runInContext('F.t[0].crop',context),"carrot");
+  assert.equal(vm.runInContext('S.seeds.carrot',context),1);
+});
+
+test("Colheita aprovada atualiza inventário compartilhado e limpa o canteiro em todos",()=>{
+  vm.runInContext(`role="host";roomSessionId="sync-room";farmRevision=0;S.items={};S.seeds={};F.t[0]={crop:"carrot",stage:3,prog:6000,grow:6000,eta:0,owner:"peerOne",mut:"normal",rdy:Date.now()};hostApply({t:"harvest",i:0,from:"peerOne",actionId:"sync-harvest-1"});globalThis.__harvestPacket=conns.peerTwo.packets.filter(p=>p.t==="farm").at(-1);`,context);
+  const packet=context.__harvestPacket;assert.ok(packet);assert.equal(packet.tl[0].crop,null);
+  assert.ok(Object.entries(packet.shared.items).some(([key,qty])=>key.startsWith("carrot|")&&qty===1));
+  context.__harvestForClient=JSON.parse(JSON.stringify(packet));
+  vm.runInContext(`role="client";myId="peerTwo";roomSessionId="sync-room";lastFarmRevision=0;window.__testCore.handle(__harvestForClient);`,context);
+  assert.equal(vm.runInContext('F.t[0].crop',context),null);
+  assert.equal(vm.runInContext('Object.values(S.items).reduce((a,b)=>a+b,0)',context),1);
+});
+
+
+test("Busca de música por nome abre a pesquisa oficial e mantém link alternativo visível",()=>{
+  get("musicSearchResult").children=[];get("musicSearchResult").textContent="";
+  assert.equal(vm.runInContext('window.GAGPreferences.searchMusicByName("Take On Me", "deezer")',context),true);
+  const link=get("musicSearchResult").children[0];
+  assert.ok(link);assert.equal(link.target,"_blank");assert.equal(link.rel,"noopener noreferrer");
+  assert.match(link.href,/deezer\.com\/search\/Take%20On%20Me/);
+  assert.match(get("spotifyStatus").textContent,/copie o link dela/);
+  assert.equal(vm.runInContext('window.GAGPreferences.parseMusicLink("https://esound.app/music")?.provider',context),"eSound");
+});
+
+test("Plantio e colheita de clientes usam comandos de sala com sessão e ID único",()=>{
+  vm.runInContext(`role="client";myId="peerOne";roomSessionId="sync-room";hostConn={open:true,sent:[],send(m){this.sent.push(JSON.parse(JSON.stringify(m)));}};`,context);
+  vm.runInContext('window.__testCore.act({t:"plant",i:2,crop:"carrot"})',context);
+  let packet=vm.runInContext('hostConn.sent.at(-1)',context);
+  assert.equal(packet.t,"roomCommand");assert.equal(packet.action,"plant");assert.equal(packet.payload.index,2);assert.equal(packet.payload.crop,"carrot");
+  assert.equal(packet.session,"sync-room");assert.ok(packet.actionId);
+  vm.runInContext('window.__testCore.act({t:"harvest",i:2})',context);
+  packet=vm.runInContext('hostConn.sent.at(-1)',context);
+  assert.equal(packet.action,"harvest");assert.equal(packet.payload.index,2);
+});
+
+test("Comando cooperativo de plantio do cliente atualiza o host e todos os participantes",()=>{
+  vm.runInContext(`role="host";myId="host";roomSessionId="sync-room";farmRevision=0;lastFarmRevision=0;S.coins=500;S.level=1;S.rebirths=0;S.activeBiome="garden";S.unlockedBiomes=["garden"];S.seeds={carrot:2};S.items={};F=ownFarm;F.t=F.t.map(()=>mkTile());players.peerOne={name:"Jogador A",color:"#f00"};players.peerTwo={name:"Jogador B",color:"#00f"};conns.peerOne={open:true,packets:[],send(m){this.packets.push(JSON.parse(JSON.stringify(m)));}};conns.peerTwo={open:true,packets:[],send(m){this.packets.push(JSON.parse(JSON.stringify(m)));}};` ,context);
+  vm.runInContext('roomCommandHandler({action:"plant",payload:{index:2,crop:"carrot"},actionId:"client-plant-unique",session:"sync-room"},"peerOne")',context);
+  assert.equal(vm.runInContext('F.t[2].crop',context),"carrot");
+  const packetA=vm.runInContext('conns.peerOne.packets.filter(p=>p.t==="farm").at(-1)',context);
+  const packetB=vm.runInContext('conns.peerTwo.packets.filter(p=>p.t==="farm").at(-1)',context);
+  assert.ok(packetA&&packetB);assert.equal(packetA.tl[2].crop,"carrot");assert.equal(packetB.tl[2].crop,"carrot");
+  assert.ok(vm.runInContext('conns.peerOne.packets.some(p=>p.t==="roomActionAck"&&p.ok)',context));
+});
+
 test("Erro peer-unavailable devolve jogador ao modo solo e mostra explicação",()=>{
   class FakeConnection {
     constructor(){this.open=false;this.handlers={};}
@@ -371,7 +465,7 @@ test("Erro peer-unavailable devolve jogador ao modo solo e mostra explicação",
   assert.ok(peer.connection);
   peer.connection.handlers.error?.({type:"peer-unavailable"});
   assert.equal(vm.runInContext('role==="solo"',context),true);
-  assert.match(get("status").textContent,/Host indisponível/);
+  assert.match(get("status").textContent,/Sala não encontrada/);
   assert.equal(peer.destroyed,true);
   vm.runInContext(`buildGrid=__renderOverrides.buildGrid;renderFarm=__renderOverrides.renderFarm;updateUI=__renderOverrides.updateUI;delete globalThis.__renderOverrides;`,context);
   vm.runInContext(`F=ownFarm;`,context);
@@ -415,8 +509,8 @@ test("Tabela XP: cenoura 1+3, batata 2+5, teto 3.000 e taxa até 3×",()=>{
   assert.equal(result.max,3000);
   assert.ok(result.maxRate<=result.carrot.rate*3+0.001,`XP/sec máximo ${result.maxRate}, cenoura ${result.carrot.rate}`);
   assert.ok(Math.max(...result.table.map(x=>x.grow))<=1500);
-  fs.writeFileSync(path.join(root,"TABELA-XP-v14.8.json"),JSON.stringify(result.table,null,2));
-  fs.writeFileSync(path.join(root,"TABELA-XP-v14.8.md"),"# Tabela de XP — Grow a Garden 2D v14.8\n\nXP por plantar + colher; taxa é XP total dividido pelo tempo de crescimento.\n\n| Planta | Tempo (s) | Plantar | Colher | Total | XP/s |\n|---|---:|---:|---:|---:|---:|\n"+result.table.map(x=>`| ${x.name.replace(/\|/g,"/")} | ${x.grow} | ${x.plant} | ${x.harvest} | ${x.total} | ${x.rate} |`).join("\n")+"\n");
+  fs.writeFileSync(path.join(root,"TABELA-XP-v15.0.json"),JSON.stringify(result.table,null,2));
+  fs.writeFileSync(path.join(root,"TABELA-XP-v15.0.md"),"# Tabela de XP — Grow a Garden 2D v15.0\n\nXP por plantar + colher; taxa é XP total dividido pelo tempo de crescimento.\n\n| Planta | Tempo (s) | Plantar | Colher | Total | XP/s |\n|---|---:|---:|---:|---:|---:|\n"+result.table.map(x=>`| ${x.name.replace(/\|/g,"/")} | ${x.grow} | ${x.plant} | ${x.harvest} | ${x.total} | ${x.rate} |`).join("\n")+"\n");
 });
 
 test("Há pelo menos 10 missões diárias e exatamente 70 semanais mais difíceis",()=>{
@@ -428,10 +522,10 @@ test("Há pelo menos 10 missões diárias e exatamente 70 semanais mais difícei
   for(const row of byType)assert.ok(row.weekly>row.daily,`meta semanal de ${row.type} (${row.weekly}) deve superar a diária (${row.daily})`);
 });
 
-test("12 ovos normais têm chances progressivas e Ovo Legends garante Orelha",()=>{
+test("7 ovos normais têm chances progressivas e Ovo Legends garante Orelha",()=>{
   const info=vm.runInContext(`({chance:window.__testPets.ORELHA_CHANCE,price:window.__testPets.EGG_INFO.legends.cost,odds:window.__testPets.EGG_ODDS.legends,regular:Object.keys(window.__testPets.EGG_INFO).filter(k=>k!=="legends").length})`,context);
-  assert.deepEqual(Array.from(info.chance),[.001,.005,.01,.015,.02,.025,.03,.035,.04,.045,.05,.055]);
-  assert.equal(info.regular,12);
+  assert.deepEqual(Array.from(info.chance),[.001,.005,.01,.015,.02,.025,.03]);
+  assert.equal(info.regular,7);
   assert.equal(info.price,30000000);
   assert.equal(info.odds[0][0],"legends");
   assert.equal(info.odds[0][1],1);
@@ -491,7 +585,7 @@ test("Handshake do host recebe cliente e aprova pedido pela conexão de sala sim
   peer.handlers.open("gag-ABCD");
   const conn={peer:"cliente-integracao",open:false,handlers:{},sent:[],on(name,fn){this.handlers[name]=fn;},send(message){this.sent.push(message);},close(){this.open=false;this.handlers.close?.();}};
   peer.handlers.connection(conn);conn.open=true;conn.handlers.open();
-  conn.handlers.data({t:"hello",name:"ClienteTeste",version:14.8});
+  conn.handlers.data({t:"hello",name:"ClienteTeste",version:15.0});
   assert.equal(vm.runInContext('players["cliente-integracao"].name',context),"ClienteTeste");
   assert.ok(conn.sent.some(message=>message.t==="farm"));
   conn.handlers.data({t:"roomCommand",action:"transactionRequest",payload:{kind:"buy",requestId:"handshake-buy-001",items:[{cropId:"carrot",qty:5}]}});

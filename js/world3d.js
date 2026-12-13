@@ -6,7 +6,7 @@
   const farmView=document.getElementById("farmViewport");
   if(!view||!canvas||!toggle||!farmView)return;
   const ctx=canvas.getContext("2d");
-  let active=false,raf=0,lastDraw=0;
+  let active=false,raf=0,lastDraw=0,offsetX=0,offsetY=0,dragId=null,lastX=0,lastY=0;
   const palettes={
     garden:["#8dcf76","#72b85f","#4b9347"],
     greenhouse:["#b5df9a","#83c98a","#4c9c71"],
@@ -45,8 +45,8 @@
     const tileH=tileW*.52;
     const totalW=(cols+rows)*tileW/2,totalH=(cols+rows)*tileH/2;
     const scale=Math.min(1.15,(width-24)/Math.max(1,totalW),(height-55)/Math.max(1,totalH+70));
-    const ox=(width-totalW*scale)/2+tileW*scale/2;
-    const oy=Math.max(25,(height-totalH*scale)/2+8);
+    const ox=(width-totalW*scale)/2+tileW*scale/2+offsetX;
+    const oy=Math.max(25,(height-totalH*scale)/2+8)+offsetY;
     ctx.clearRect(0,0,width,height);
     const bg=ctx.createLinearGradient(0,0,0,height);bg.addColorStop(0,"#d8edfa");bg.addColorStop(1,"#f1f8e9");
     ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
@@ -78,7 +78,13 @@
         }
       }
     }
-    ctx.textAlign="center";ctx.font="700 13px system-ui";ctx.fillStyle="#284b34";ctx.fillText("Fazenda em perspectiva",width/2,height-15);
+    // Nomes dos participantes da mesma fazenda compartilhada, sem inventar fazendas solo globais.
+    const roomPlayers=Array.isArray(source.players)?source.players:[];
+    if(roomPlayers.length>1){
+      const badges=roomPlayers.slice(0,8),badgeGap=Math.min(112,(width-24)/badges.length),start=width/2-badgeGap*(badges.length-1)/2;
+      badges.forEach((player,index)=>{const x=start+index*badgeGap,y=38;roundedRect(x-44,y-13,88,25,10,"#ffffffdd");ctx.fillStyle="#284b34";ctx.font="600 10px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(player.name||"Jogador").slice(0,14),x,y);});
+    }
+    ctx.textAlign="center";ctx.font="700 13px system-ui";ctx.fillStyle="#284b34";ctx.fillText(roomPlayers.length>1?`Fazenda compartilhada · ${roomPlayers.length} jogadores`:"Fazenda em perspectiva",width/2,height-15);
     raf=requestAnimationFrame(draw);
   }
   function setActive(next){
@@ -91,5 +97,9 @@
     else cancelAnimationFrame(raf);
   }
   toggle.addEventListener("click",()=>setActive(!active));
+  canvas.addEventListener("pointerdown",event=>{if(!active||event.button!==0)return;dragId=event.pointerId;lastX=event.clientX;lastY=event.clientY;canvas.classList.add("is-dragging");try{canvas.setPointerCapture(event.pointerId);}catch(_){}event.preventDefault();});
+  canvas.addEventListener("pointermove",event=>{if(dragId!==event.pointerId)return;offsetX+=event.clientX-lastX;offsetY+=event.clientY-lastY;lastX=event.clientX;lastY=event.clientY;const maxX=Math.max(120,view.clientWidth*.55),maxY=Math.max(100,view.clientHeight*.45);offsetX=Math.max(-maxX,Math.min(maxX,offsetX));offsetY=Math.max(-maxY,Math.min(maxY,offsetY));event.preventDefault();});
+  const finishPan=event=>{if(dragId!==null&&(event.pointerId===undefined||event.pointerId===dragId)){dragId=null;canvas.classList.remove("is-dragging");}};
+  canvas.addEventListener("pointerup",finishPan);canvas.addEventListener("pointercancel",finishPan);canvas.addEventListener("lostpointercapture",finishPan);
   window.addEventListener("resize",()=>{if(active){cancelAnimationFrame(raf);raf=requestAnimationFrame(draw);}});
 })();

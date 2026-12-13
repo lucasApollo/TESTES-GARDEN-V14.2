@@ -1,13 +1,14 @@
 (() => {
   "use strict";
   const peerSources=[
-    "https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js",
-    "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"
+    "vendor/peerjs.min.js?v=1.5.5",
+    "https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js",
+    "https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"
   ];
   const appScripts=[
-    "js/config.js?v=14.8","js/audio.js?v=14.8","js/core.js?v=14.8",
-    "js/systems.js?v=14.8","js/room-enhancements.js?v=14.8",
-    "js/preferences.js?v=14.8","js/world3d.js?v=14.8"
+    "js/config.js?v=15.0","js/i18n.js?v=15.0","js/audio.js?v=15.0","js/core.js?v=15.0",
+    "js/systems.js?v=15.0","js/room-enhancements.js?v=15.0",
+    "js/preferences.js?v=15.0","js/world3d.js?v=15.0"
   ];
   function load(src){
     return new Promise((resolve,reject)=>{

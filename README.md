@@ -1,43 +1,90 @@
-# Grow a Garden 2D — v14.8
+# Grow a Garden 2D — v15.0
 
-Jogo de fazenda em HTML/CSS/JavaScript, sem etapa de build. Abra `index.html` com um servidor local (por exemplo, Live Server no VS Code) ou publique os arquivos na raiz de um site HTTPS como GitHub Pages.
+Jogo de fazenda em HTML/CSS/JavaScript. O modo individual funciona como site estático e pode ser publicado no GitHub Pages. O multiplayer usa PeerJS/WebRTC e pode utilizar PeerServer e TURN próprios.
 
-## Alterações v14.8
+## Como executar
 
-- Tutorial obrigatório continua sem opção de pular, mas cada etapa avança imediatamente: removida a espera de 3 segundos.
-- Contadores das plantas atualizam a cada segundo, em sequência, e exibem somente segundos (`120s`, `119s`, `118s` etc.).
-- Removidos os bônus e indicadores de sinergia entre plantas vizinhas.
-- Loja oferece quantidades x1, x5, x10, x25, x50 e x100.
-- Compras e vendas dos participantes continuam exigindo aprovação do host. O host vê somente a solicitação mais antiga em um aviso compacto no canto inferior esquerdo; aceitar ou recusar avança para a próxima da fila.
-- O botão “Vender tudo” do cliente também envia uma solicitação para o host; a venda individual envia apenas o item selecionado.
-- Backups locais rotativos em cinco posições, além do backup legado.
-- Importação de saves valida tipos, dimensões e limites antes de substituir o progresso.
-- Probabilidades efetivas da Semente Misteriosa ficam visíveis antes da compra, considerando as raridades disponíveis no momento.
-- Desbloqueio de raridades superiores em duas metades por categoria: Épica nos rebirths 1/2, Lendária 3/4, Mítica 5/6 e assim por diante.
-- Margens de venda reduzidas levemente (0,03 por raridade) e custos de sementes aumentados de 1,30× para 1,45× sobre a fórmula-base.
-- Folhas CSS consolidadas em `styles-v14.8.css`, mantendo a ordem original da cascata.
-- Melhorias de layout e alvos de toque para celular, orientação retrato/paisagem e cartões de aprovação compactos.
-- Adicionada uma visualização isométrica 2.5D com relevo de canteiros, caules e frutos.
-- Adicionada tela de “Bem-vindo de volta” com duração da ausência e resumo das plantas prontas.
-- Campo de música renomeado para “Coloque o link da sua playlist/música”; reconhecimento de Spotify, Deezer, YouTube/YouTube Music e eSound. eSound abre seu player oficial em outra aba; os embeds das demais plataformas dependem das políticas de cada serviço.
-- PeerJS mantém o CDN primário e fallback dinâmico sem `document.write`. A configuração aceita servidores ICE/TURN externos em `GAG_CONFIG.TURN_SERVERS`.
+1. Extraia todo o ZIP mantendo a estrutura das pastas.
+2. Abra a pasta no VS Code.
+3. Inicie `index.html` com Live Server, ou publique todos os arquivos na raiz do GitHub Pages.
+4. Para testar os módulos locais: instale Node.js 18 ou superior, abra o terminal na pasta do jogo e execute:
 
-## Testes executados
-
-Para repetir as verificações em um computador com Node.js instalado, execute `npm install` e depois `npm test`. O script executa 44 verificações estruturais e 41 testes de execução simulada. Consulte `RELATORIO-TESTES-v14.8.md`. Para validar a conexão pela internet, use também o roteiro `TESTE-MULTIPLAYER-REAL-v14.8.md`.
-
-## Multiplayer: configuração e limitações
-
-O projeto usa PeerJS com conexões P2P. O `js/bootstrap.js` carrega o PeerJS primário e, se falhar, tenta o CDN alternativo antes de iniciar os módulos do jogo. `TURN_SERVERS` está vazio por padrão. Para redes que bloqueiam conexões diretas, configure servidores TURN fornecidos por um provedor de confiança em `js/config.js`. Cada entrada deve seguir o formato ICE do navegador, por exemplo:
-
-```js
-{ urls: "turn:turn.seuprovedor.com:3478", username: "USUARIO_TEMPORARIO", credential: "CREDENCIAL_TEMPORARIA" }
+```bash
+npm install
+npm test
 ```
 
-Não publique credenciais permanentes em um repositório público. O projeto não inclui um TURN próprio nem credenciais de TURN. Também não foi possível hospedar a biblioteca PeerJS localmente neste ambiente sem acesso ao pacote; por isso o carregamento ainda depende de CDN, com fallback para outro CDN.
+## O que entrou na v15.0
 
-**Não foram validados nesta entrega:** sessão real entre duas redes externas, reconexão automática completa, transferência de host, visita às fazendas solo de outros visitantes, trade/presentes globais, e sincronização global de fazendas solo. Esses recursos precisam de infraestrutura e testes reais além do GitHub Pages estático. A visão isométrica atual representa a fazenda local/compartilhada; não inventa fazendas remotas que o servidor não sincroniza.
+- Multiplayer cooperativo: o host valida plantio, colheita e melhoria de solo; aplica a ação uma única vez e transmite o snapshot atualizado para os participantes. Os comandos usam sessão e ID único para reduzir duplicação.
+- Compras e vendas feitas por participantes continuam como solicitações ao host, com fila FIFO, quantidades 1, 5, 10, 25, 50 e 100, validação de saldo/inventário e ignorar por jogador durante três minutos. Encomendas não entram nessa aprovação.
+- Transferência de host ao sair pelo botão. O host avisa a sala, um participante assume o mesmo código e os demais tentam reconectar. Em perda abrupta, clientes fazem eleição determinística de melhor esforço.
+- O save pessoal fica separado da fazenda compartilhada e é preservado quando um participante assume o host ou sai da sala.
+- Cinco slots independentes e nomeados de save, com operações salvar/carregar/excluir e validação dos dados antes de carregar.
+- Cinco qualidades de solo por canteiro: Pobre, Comum, Fértil, Rico e Lendário. Melhorias têm custo progressivo e o solo persiste depois da colheita manual ou automática.
+- Mutações Sombria, Cristalina, Fantasma e Flamejante, com chances e efeitos próprios.
+- Seletor de português, inglês e espanhol. A tradução cobre os rótulos e mensagens comuns já cadastrados no dicionário; textos dinâmicos ainda podem aparecer em português.
+- Configuração local de servidores TURN, sem gravar credenciais no repositório.
+- Exemplo de PeerServer próprio e modelo Coturn em `backend/`.
+- Script para gerar a cópia local do PeerJS em `vendor/`.
+- Expansão gradual da fazenda, começando em 3×3 e ampliando a cada cinco níveis.
+- Interface mobile, visão isométrica movimentável, menu pelo ESC, player musical multi-plataforma e demais recursos mantidos da versão anterior.
 
-## Segurança de saves
+## Multiplayer: usar TURN e PeerServer próprios
 
-O importador rejeita valores fora dos limites e faz backup do save atual antes da substituição. Os cinco backups locais são independentes, mas permanecem no armazenamento do navegador daquele dispositivo.
+O jogo usa PeerJS e WebRTC. Por padrão, usa o serviço público PeerServer e STUN. Isso não garante conexão em redes restritivas como algumas redes 4G, escolares ou corporativas.
+
+### TURN
+
+O projeto **não inclui um servidor TURN público já hospedado**. Para usar TURN:
+
+1. Contrate/prepare um VPS com IP público.
+2. Configure Coturn seguindo `backend/turn/README.md` e `backend/turn/.env.example`.
+3. Abra as portas UDP/TCP indicadas no README do Coturn e no firewall do provedor.
+4. No jogo, abra Configurações → Multiplayer/TURN e informe URL, usuário e senha emitidos pelo servidor em cada dispositivo que participará da conexão.
+5. Nunca publique as credenciais reais em um repositório público.
+
+### PeerServer próprio
+
+O código de sinalização está em `backend/peer-server/`. Ele requer um serviço Node HTTPS com o processo em execução. Depois de publicar, ajuste `PEER_SERVER` em `js/config.js` para o domínio, porta e caminho do seu servidor.
+
+### Hospedar PeerJS localmente
+
+A biblioteca cliente está fixada em `peerjs` 1.5.5 como dependência. Em um computador com internet, dentro da pasta principal do jogo, execute:
+
+```bash
+npm install
+npm run vendor:peerjs
+```
+
+Isso gera `vendor/peerjs.min.js`. O jogo tenta carregar esse arquivo primeiro e mantém fallback para CDN se o arquivo local não estiver presente. O arquivo vendorizado foi incluído em `vendor/peerjs.min.js` para carregar PeerJS localmente.
+
+## Limites que exigem infraestrutura ou dispositivos externos
+
+- A configuração TURN é funcional, mas depende de um servidor TURN real e de credenciais fornecidas pelo usuário/provedor.
+- O PeerServer próprio está incluído como código de implantação, não como serviço já hospedado.
+- A transferência de host passou por simulação automatizada. A transferência após fechamento abrupto do navegador depende da entrega de `pagehide` e é de melhor esforço; precisa de teste em dois dispositivos reais.
+- Trade, presentes e visitas entre fazendas solo de pessoas que não estão na mesma sala compartilhada precisam de um backend global persistente, autenticação e armazenamento. O GitHub Pages sozinho não oferece esses serviços, portanto esses recursos não são apresentados como prontos nesta versão.
+- Não foi possível validar WebRTC real entre duas redes externas nem testar toque em aparelhos físicos nesta execução.
+
+## Música
+
+O campo de link aceita Spotify, Deezer, YouTube/YouTube Music e eSound. A pesquisa pelo nome abre a pesquisa oficial do serviço escolhido; depois, selecione a faixa, copie o link e cole em **“Coloque o link da sua playlist/música”**. A pesquisa direta de catálogo dentro do menu exigiria integração/API e credenciais próprias para cada plataforma.
+
+A reprodução integral não pode ser garantida pelo jogo: Spotify, Deezer e YouTube aplicam suas próprias regras de conta, região, incorporação e mídia protegida. O Spotify pode fornecer uma prévia em alguns ambientes. O eSound abre externamente quando não permite incorporação estável.
+
+## Testes desta entrega
+
+Execute `npm test`. Na verificação desta versão:
+
+- 53 verificações estruturais/estáticas passaram.
+- 47 testes de execução simulada passaram.
+- A transferência de host foi simulada: participante escolhido assume o mesmo código, muda para papel de host e mantém backup da fazenda individual.
+- Plantio e colheita por participantes, propagação para a sala e aprovação de compra/venda foram simulados.
+
+Consulte `RELATORIO-TESTES-v15.0.md` e `CHANGELOG-v15.0.md` para detalhes e limitações.
+
+
+## Sprites das plantas
+
+O jogo inclui 315 sprites PNG originais: um para semente, um para crescimento e um para planta madura de cada uma das 105 plantas. Todos têm fundo transparente e identidade visual própria. A galeria completa está em `assets/galeria-plantas.html`.

@@ -8,7 +8,7 @@
       toast("Você não está conectado à fazenda compartilhada.");
       return false;
     }
-    hostConn.send({ t: "roomCommand", action, payload });
+    hostConn.send({ t: "roomCommand", action, payload, actionId:`${myId}-${Date.now()}-${Math.random().toString(36).slice(2,9)}`, session:roomSessionId });
     return true;
   };
 
@@ -138,7 +138,7 @@
     const clean=Array.isArray(items)?items.slice(0,12):[];
     if(!clean.length){toast("Selecione pelo menos um item.");return false;}
     txRequestPending=true;txRequestPendingKind=kind;txLocalStatus="Pedido enviado ao host. Aguardando autorização.";
-    try{hostConn.send({t:"roomCommand",action:"transactionRequest",payload:{kind,items:clean,requestId:`${Date.now()}-${Math.random().toString(36).slice(2,9)}`}});}
+    try{hostConn.send({t:"roomCommand",action:"transactionRequest",actionId:`${myId}-${Date.now()}-${Math.random().toString(36).slice(2,9)}`,session:roomSessionId,payload:{kind,items:clean,requestId:`${Date.now()}-${Math.random().toString(36).slice(2,9)}`}});}
     catch(error){txRequestPending=false;txRequestPendingKind="";txLocalStatus="Não foi possível enviar o pedido. Confira sua conexão com a sala.";renderClientTransactionStatus();toast(txLocalStatus);return false;}
     toast("📨 Solicitação enviada ao host.");renderClientTransactionStatus();return true;
   }
@@ -377,7 +377,11 @@
   updateHud = () => {
     previousUpdateHud();
     const sellAllButton = $room("sellAllBtn");
-    if (sellAllButton) sellAllButton.classList.toggle("hidden", role === "client");
+    if (sellAllButton) {
+      sellAllButton.classList.remove("hidden");
+      sellAllButton.textContent=role==="client"?"📨 Solicitar venda de tudo":"🛒 Vender tudo";
+      sellAllButton.title=role==="client"?"Enviar ao host para aprovação":"Vender inventário da fazenda";
+    }
   };
 
   // Clientes montam pedidos com vários itens. Nenhuma compra/venda é executada localmente.

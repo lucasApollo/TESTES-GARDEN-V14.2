@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#28583a">
-  <title>Grow a Garden 2D — v14.8</title>
-  <link rel="stylesheet" href="styles-v14.8.css?v=14.8">
+  <title>Grow a Garden 2D — v15.0</title>
+  <link rel="stylesheet" href="styles-v15.0.css?v=15.0">
 </head>
 <body class="w-sun">
   <header>
@@ -23,14 +23,13 @@
     <section class="farm-wrap">
       <div id="fx"></div>
       <div class="hud" aria-hidden="true">
-        <div id="comboBox" class="combo">Combo: 0</div>
         <div class="fz">🔥 Frenesi <span class="xpbar"><i id="fzfill"></i></span> <small id="fztxt">0/100</small></div>
       </div>
       <div id="seedBar" class="seedbar"></div>
       <div id="quickGoal" class="quick-goal" aria-live="polite">🎯 Meta de hoje: colha sua primeira planta</div>
       <div class="farm-viewport" id="farmViewport" aria-label="Área rolável da fazenda"><div id="gameArea"></div></div>
       <div id="world3dView" class="world3d-view hidden" aria-label="Visualização isométrica da fazenda"><canvas id="world3dCanvas"></canvas><p class="world3d-caption">Visão 3D da sua fazenda · na sala, a plantação compartilhada aparece com as ações de todos.</p></div>
-      <div class="farm-zoom" aria-label="Controles de zoom da fazenda"><span>Zoom</span><button id="farmZoomOut" class="small" type="button" aria-label="Diminuir zoom">−</button><b id="farmZoomLabel">100%</b><button id="farmZoomIn" class="small" type="button" aria-label="Aumentar zoom">+</button><button id="farmZoomFit" class="small" type="button">Ajustar</button><button id="farmPanToggle" class="small" type="button" aria-pressed="false">↔ Mover horta</button></div>
+      
       <button id="randomEvent" class="random-event hidden" type="button"></button>
       <div id="petBuddy" class="pet-buddy hidden" aria-label="Pets equipados"></div>
       <div class="actions">
@@ -45,7 +44,7 @@
 
     <aside>
       <details id="mainMenu" class="menu-drawer">
-        <summary>☰ Abrir menu</summary>
+        <summary>☰ <span id="menuLocation">Abrir menu</span></summary>
         <nav class="tabs" aria-label="Menu do jogo">
           <div class="menu-group">
             <span class="menu-group-title">🌱 Fazenda</span>
@@ -110,6 +109,14 @@
           <div id="chat" class="chat"></div>
           <div class="row"><input id="chatInput" type="text" maxlength="120" placeholder="Mensagem..."><button id="chatBtn" class="small">Enviar</button></div>
           <p class="hint">Todos compartilham saldo, sementes, colheitas, melhorias e canteiro. O host mantém a sala aberta.</p>
+          <details class="network-settings"><summary>🛜 Configuração avançada de conexão (TURN)</summary>
+            <p class="hint">Em redes restritivas, cada participante precisa configurar um servidor TURN. Use credenciais temporárias/seguras do seu provedor; não publique senhas no GitHub.</p>
+            <label for="turnUrl">URL do servidor TURN (ex.: turns:turn.seuprovedor.com:5349)</label><input id="turnUrl" type="text" placeholder="turns:seu-servidor:5349" autocomplete="off">
+            <label for="turnUsername">Usuário TURN</label><input id="turnUsername" type="text" autocomplete="off">
+            <label for="turnCredential">Senha/credencial TURN</label><input id="turnCredential" type="password" autocomplete="new-password">
+            <div class="row"><button id="saveTurnConfig" class="small" type="button">Salvar configuração neste navegador</button><button id="clearTurnConfig" class="small danger" type="button">Limpar</button></div>
+            <p id="turnConfigStatus" class="hint" aria-live="polite">TURN não configurado. STUN será usado como alternativa.</p>
+          </details>
         </div>
 
         <div id="tab-cfg" class="tab hidden">
@@ -125,10 +132,13 @@
           <label><input type="checkbox" id="darkModeChk"> 🌙 Modo escuro</label>
           <section class="spotify-panel">
             <h3>🎧 Seu player de música</h3>
-            <p class="hint">Cole o link da sua playlist/música do Spotify, Deezer, YouTube, YouTube Music ou eSound. A reprodução incorporada depende das regras e permissões de cada plataforma.</p>
+            <p class="hint">Pesquise pelo nome em sua plataforma favorita ou cole diretamente um link. A busca abre a página oficial do serviço para você escolher a faixa e copiar seu link.</p>
+            <label for="musicProvider">Plataforma para pesquisar</label>
+            <div class="music-search-form"><select id="musicProvider"><option value="spotify">Spotify</option><option value="deezer">Deezer</option><option value="youtube">YouTube</option><option value="youtubeMusic">YouTube Music</option><option value="esound">eSound</option></select><input id="musicSearchQuery" type="search" placeholder="Nome da música ou artista" autocomplete="off"><button type="button" class="small primary" id="musicSearchBtn">🔎 Pesquisar</button></div>
+            <div id="musicSearchResult" class="music-search-result" aria-live="polite"></div>
             <label for="spotifyUrl">Coloque o link da sua playlist/música</label>
             <div class="spotify-form"><input id="spotifyUrl" type="url" placeholder="Cole o link do Spotify, Deezer, YouTube ou eSound" autocomplete="url"><button type="button" class="small primary" id="spotifyLoadBtn">Conectar player</button></div>
-            <div class="spotify-actions"><a href="https://open.spotify.com/search/" target="_blank" rel="noopener noreferrer">🔎 Buscar música no Spotify</a><button type="button" class="small danger" id="spotifyClearBtn">Desconectar</button></div>
+            <div class="spotify-actions"><button type="button" class="small danger" id="spotifyClearBtn">Desconectar</button></div>
             <p id="spotifyStatus" class="hint" aria-live="polite">Nenhum player conectado neste navegador.</p>
             <div id="spotifyPlayer" class="spotify-player"></div>
             <small class="hint">A escolha fica salva apenas neste navegador. Cada jogador ouve sua própria música; o áudio não é compartilhado pela sala.</small>
@@ -138,6 +148,8 @@
             <button class="small" id="importBtn">📥 Importar</button>
             <input type="file" id="importFile" accept=".json" class="hidden">
           </div>
+          <section class="save-slots-section"><h3>💾 Meus saves (5 espaços)</h3><p class="hint">Cada espaço guarda uma fazenda independente. Ao carregar, o jogo abre exatamente aquele progresso.</p><div id="saveSlotsPanel" class="save-slots-panel"></div></section>
+          <label for="languageSelect">🌐 Idioma do jogo</label><select id="languageSelect"><option value="pt">Português</option><option value="en">English</option><option value="es">Español</option></select>
           <div id="stats"></div>
           <button class="small" data-a="tutorial">📖 Reabrir tutorial completo</button>
           <p class="hint">O salvamento da fazenda fica neste navegador. Você pode exportar uma cópia do progresso antes de atualizar o jogo.</p>
@@ -177,6 +189,6 @@
   </div>
 
   <audio id="bgMusic" src="assets/audio/relaxed-scene.mp3" preload="metadata" loop></audio>
-  <script src="js/bootstrap.js?v=14.8"></script>
+  <script src="js/bootstrap.js?v=15.0"></script>
 </body>
 </html>
