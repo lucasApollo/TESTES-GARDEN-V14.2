@@ -89,7 +89,7 @@ function floatText(txt, el, color){   if(S.reduce || !el) return; const r=el.get
    d.className="float"; d.textContent=txt; d.style.left=(r.left+r.width/4)+"px"; d.style.top=r.top+"px"; if(color) d.style.color=color;
    document.body.appendChild(d); setTimeout(()=>d.remove(),1100); }
 function animateTile(index,kind="plant"){if(S.reduce)return;const tile=tiles[index];if(!tile)return;const cls=kind==="harvest"?"harvest-burst":"plant-bloom";tile.classList.remove(cls);void tile.offsetWidth;tile.classList.add(cls);const particle=document.createElement("span");particle.className="tile-particle";particle.textContent=kind==="harvest"?"✨":kind==="grow"?"💚":"🌱";tile.appendChild(particle);setTimeout(()=>particle.remove(),850);setTimeout(()=>tile.classList.remove(cls),900);}
-let actx; function beep(f=500,d=.1,type="sine"){   if(!S.sfx) return;
+let actx; function beep(f=500,d=.1,type="sine"){   if(!S.sfx) return;if(window.GAGAudio?.tone){window.GAGAudio.tone(f===880?"level":f>=1100?"mutation":f>=850?"harvest":f>=600?"water":"plant");return;}
    try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)();
      const o=actx.createOscillator(), g=actx.createGain(); o.type=type; o.frequency.value=f;
      g.gain.setValueAtTime(.1,actx.currentTime); g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);
@@ -336,7 +336,7 @@ function doExpand(){   const nx = S.size+1, d = DIMS[nx];
      area.dataset.dragHandlerBound="true";
      let dragPointer=null,lastDragIndex=-1,dragMoved=false,lastPointerActionAt=0;
      const actOnTile=(tile)=>{if(!tile||!area.contains(tile))return;const index=Number(tile.dataset.index);if(!Number.isInteger(index)||index<0||index>=F.t.length||index===lastDragIndex)return;lastDragIndex=index;keyboardFarmIndex=index;updateFarmCursor();clickTile(index);};
-     area.addEventListener("pointerdown",event=>{if(farmViewport?.classList.contains("pan-mode"))return;const tile=event.target.closest(".tile");if(!tile||event.button!==0)return;dragPointer=event.pointerId;lastDragIndex=-1;dragMoved=false;lastPointerActionAt=Date.now();try{tile.setPointerCapture?.(event.pointerId);}catch(_){}actOnTile(tile);});
+     area.addEventListener("pointerdown",event=>{if(farmViewport?.classList.contains("pan-mode"))return;const tile=event.target.closest(".tile");if(!tile||event.button!==0)return;if(event.shiftKey){event.preventDefault();actions.harvestAll?.();lastPointerActionAt=Date.now();return;}dragPointer=event.pointerId;lastDragIndex=-1;dragMoved=false;lastPointerActionAt=Date.now();try{tile.setPointerCapture?.(event.pointerId);}catch(_){}actOnTile(tile);});
      document.addEventListener("pointermove",event=>{if(dragPointer===null||event.pointerId!==dragPointer)return;const tile=document.elementFromPoint(event.clientX,event.clientY)?.closest?.(".tile");if(tile&&Number(tile.dataset.index)!==lastDragIndex){dragMoved=true;lastPointerActionAt=Date.now();actOnTile(tile);}});
      const finishDrag=event=>{if(dragPointer===null||event.pointerId===dragPointer){dragPointer=null;if(dragMoved)lastPointerActionAt=Date.now();lastDragIndex=-1;if(dragMoved)event?.preventDefault?.();}};
      document.addEventListener("pointerup",finishDrag,{passive:false});document.addEventListener("pointercancel",finishDrag);
@@ -358,6 +358,9 @@ function doExpand(){   const nx = S.size+1, d = DIMS[nx];
      if(tutorial&&!tutorial.classList.contains("hidden")){if(event.key==="Escape"){event.preventDefault();event.stopPropagation();}return;}
      const target=event.target,tag=(target?.tagName||"").toLowerCase();
      if(["input","textarea","select","button","a","summary"].includes(tag)||target?.isContentEditable||event.ctrlKey||event.altKey||event.metaKey)return;
+     if(event.key.toLowerCase()==="h"){event.preventDefault();actions.harvestAll?.();return;}
+     if(event.key.toLowerCase()==="p"){event.preventDefault();if(sel)clickTile(keyboardFarmIndex);else toast("Selecione uma semente antes de plantar.");return;}
+     if(event.key.toLowerCase()==="r"){event.preventDefault();actions.harvestAll?.();return;}
      if(!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(event.key))return;
      if(role!=="solo"&&role!=="host"&&role!=="client")return;
      const width=Math.max(1,F.w);let next=keyboardFarmIndex;

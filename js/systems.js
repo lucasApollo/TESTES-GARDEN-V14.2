@@ -544,12 +544,16 @@
   };
   // A mochila aceita tanto culturas quanto produtos processados.
   renderBag=function(){
+    const favKey="gag-inventory-favorites-v1", favs=(()=>{try{return new Set(JSON.parse(localStorage.getItem(favKey)||"[]"));}catch{return new Set();}})();
     const ks=Object.keys(S.items).sort((a,b)=>unitValue(b)-unitValue(a));
     const crops=(ks.map(k=>{ const {c,m,x}=parseKey(k), cr=CROPS[c]||GOODS[c]; if(!cr)return "";
-      return `<div class="item"><span>${cropIcon(cr,26)}${MUT[m].i} ${esc(cr.n)}${m!=="normal"?" "+MUT[m].n:""} x${S.items[k]}<br><small>${itemFactorLabel(x)} · 💰${money(unitValue(k))} cada</small></span><button class="small" data-a="sell" data-k="${k}">Vender</button></div>`; }).join("")||"<p>Vazia.</p>");
+      return `<div class="item inventory-entry" data-search="${esc((cr.n+" "+MUT[m].n).toLowerCase())}" data-fav="${favs.has(k)}"><span>${cropIcon(cr,26)}${MUT[m].i} ${esc(cr.n)}${m!=="normal"?" "+MUT[m].n:""} x${S.items[k]}<br><small>${itemFactorLabel(x)} · 💰${money(unitValue(k))} cada</small></span><span><button class="small inventory-fav" data-key="${esc(k)}" title="Favoritar">${favs.has(k)?"★":"☆"}</button> <button class="small" data-a="sell" data-k="${k}">Vender</button></span></div>`; }).join("")||"<p>Vazia.</p>");
     const seeds=Object.keys(S.seeds).filter(c=>S.seeds[c]>0&&CROPS[c]).sort((a,b)=>CROPS[a].seed-CROPS[b].seed).map(c=>`<div class="item"><span>${seedIcon(CROPS[c],26)} ${esc(CROPS[c].n)} · x${S.seeds[c]}</span><button class="small" data-a="sel" data-c="${c}">Selecionar</button></div>`).join("")||"<p>Nenhuma semente.</p>";
     const fertilizers=Object.entries(FERTILIZERS).map(([type,f])=>{const count=Number(S.fertilizers?.[type])||0;return count>0?`<div class="item"><span>${f.emoji} <b>${f.name}</b> · x${count}<br><small>${f.desc}</small></span><button class="small" data-a="fertilizerMode" data-type="${type}">Usar</button></div>`:"";}).join("")||"<p>Nenhum fertilizante. Compre na Oficina.</p>";
-    $("tab-bag").innerHTML=`<h3>🎒 Colheita (${invTotal()})</h3>${crops}<h3>🌰 Sementes</h3>${seeds}<h3>🧪 Fertilizantes</h3>${fertilizers}`;
+    $("tab-bag").innerHTML=`<h3>🎒 Colheita (${invTotal()})</h3><input id="inventorySearch" type="search" placeholder="Buscar fruta ou mutação…" aria-label="Buscar no inventário"><label><input id="inventoryFavOnly" type="checkbox"> ★ Favoritos</label>${crops}<h3>🌰 Sementes</h3>${seeds}<h3>🧪 Fertilizantes</h3>${fertilizers}`;
+    const bag=$("tab-bag"),applyFilter=()=>{const q=(bag.querySelector("#inventorySearch")?.value||"").toLowerCase(),only=!!bag.querySelector("#inventoryFavOnly")?.checked;bag.querySelectorAll(".inventory-entry").forEach(el=>{el.hidden=!!(q&&!el.dataset.search.includes(q)||only&&el.dataset.fav!=="true");});};
+    bag.querySelector("#inventorySearch")?.addEventListener("input",applyFilter);bag.querySelector("#inventoryFavOnly")?.addEventListener("change",applyFilter);
+    bag.querySelectorAll(".inventory-fav").forEach(btn=>btn.addEventListener("click",()=>{const k=btn.dataset.key;favs.has(k)?favs.delete(k):favs.add(k);try{localStorage.setItem(favKey,JSON.stringify([...favs]));}catch{}renderBag();}));
   };
   function renderWorkshop(){
     const structures=Object.entries(STRUCTURES).map(([k,d])=>`<div class="item"><span>${d.emoji} <b>${d.name}</b> · ${d.desc}<br><small>Em estoque: ${S.structureItems[k]||0} · 💰${money(d.cost)}</small></span><span class="btns"><button class="small" data-a="structureBuy" data-k="${k}" ${S.coins<d.cost?"disabled":""}>Comprar</button><button class="small" data-a="structurePlace" data-k="${k}" ${(S.structureItems[k]||0)<1?"disabled":""}>Colocar</button></span></div>`).join("");

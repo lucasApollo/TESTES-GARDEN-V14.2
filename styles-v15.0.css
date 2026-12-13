@@ -168,6 +168,15 @@ body.fullscreen-mode .card{max-height:calc(100vh - 190px)}
 .tile .bar{height:5px;pointer-events:none;}
 .tile.ready{border-color:#f1cf47;box-shadow:inset 0 0 0 2px #fff2a0,0 0 0 1px #a77a19;cursor:grab;}
 .tile.ready .plant{filter:drop-shadow(0 2px 2px #432b16aa);}
+@keyframes gagReadyGlow{0%,100%{filter:drop-shadow(0 0 2px #fff3a0);transform:translateY(0)}50%{filter:drop-shadow(0 0 11px #ffe45c);transform:translateY(-2px)}}
+.tile.ready .plant-sprite{animation:gagReadyGlow 1.5s ease-in-out infinite;}
+.tile.ready::after{content:"✦";position:absolute;right:4px;top:2px;color:#fff2a1;text-shadow:0 0 6px #d89c16;animation:gagReadyGlow 1.5s ease-in-out infinite;pointer-events:none}
+body.reduce .tile.ready .plant-sprite,body.reduce .tile.ready::after{animation:none}
+@keyframes gagSeedSway{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-2px) rotate(2deg)}}
+.tile.s1 .plant-sprite{animation:gagSeedSway 2.3s ease-in-out infinite}
+@keyframes gagGrowCycle{0%,100%{transform:translateY(1px) scale(.98)}50%{transform:translateY(-2px) scale(1.03)}}
+.tile.s2 .plant-sprite{animation:gagGrowCycle 1.8s ease-in-out infinite}
+body.reduce .tile.s1 .plant-sprite,body.reduce .tile.s2 .plant-sprite{animation:none}
 .tile.m-giant .plant{font-size:calc(var(--cell-icon-size,32px)*1.22);}
 .tile:active{transform:scale(.985);}
 @media(max-width:900px){.farm-wrap{order:1;}#gameArea{width:min(100%,760px);}}
