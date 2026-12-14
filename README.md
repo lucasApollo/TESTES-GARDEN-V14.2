@@ -1,4 +1,4 @@
-# Grow a Garden 2D — SUPREMA v16.0
+# Grow a Garden 2D — SUPREMA v16.1
 
 Jogo de fazenda em navegador, com visual cartoon/pixel-art, progressão por níveis, biomas, mutações, pets, encomendas, saves nomeados e salas cooperativas.
 
@@ -30,8 +30,8 @@ Envie o conteúdo desta pasta para a branch que o GitHub Pages publica. O projet
 - Cinco qualidades de solo por canteiro: Pobre, Comum, Fértil, Rico e Lendário. Melhorias custam moedas e persistem quando uma planta é colhida.
 - Mutações especiais Sombria, Cristalina, Fantasma e Flamejante, além das demais mutações existentes.
 - Cinco slots de save nomeados, carregamento, substituição e exclusão; validação de dados importados e migração do save principal antigo.
-- Idioma PT/EN/ES com seletor. A tradução cobre rótulos e mensagens comuns; alguns textos específicos de conteúdo ainda podem permanecer em português.
-- Interface cartoon/pixel-art, controles com alvos maiores em telas pequenas, tema escuro e opção de movimento reduzido.
+- Idioma PT/EN/ES com seletor. O seletor PT/EN/ES responde por evento delegado, salva a escolha e reaplica traduções a painéis dinâmicos. A tradução cobre rótulos e mensagens comuns; nomes próprios e textos não cadastrados podem permanecer no idioma original.
+- Interface cartoon/pixel-art em 2D (sem modo 3D), fontes maiores, alto contraste, controles com alvos maiores em telas pequenas, tema escuro e opção de movimento reduzido.
 - Tutorial obrigatório, missões diárias e semanais, biomas, rebirth, melhorias, fertilizantes, irrigadores, enciclopédia e resumo de retorno após ausência.
 
 ## Mecânicas de pet
@@ -63,4 +63,4 @@ O jogo reconhece links de Spotify, Deezer, YouTube/YouTube Music e eSound. A rep
 
 `npm.cmd test` executa verificações estáticas e simulações de lógica em Node.js. Isso cobre sintaxe, CSS, IDs, recursos locais, catálogo de sprites, progressão, pets, encomendas, saves e comandos simulados de sala. Não substitui um teste visual completo em navegador, nem teste PeerJS real entre computadores/rede móvel. Esses testes reais ainda precisam ser executados no ambiente de publicação.
 
-Consulte `CHANGELOG-v16.0.md` e `RELATORIO-TESTES-v16.0.md`.
+Consulte `CHANGELOG-v16.1.md` e `RELATORIO-TESTES-v16.1.md`.

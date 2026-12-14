@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#28583a">
-  <title>Grow a Garden 2D — SUPREMA v16.0</title>
-  <link rel="stylesheet" href="styles-v16.0.css?v=16.0">
+  <title>Grow a Garden 2D — SUPREMA v16.1</title>
+  <link rel="stylesheet" href="styles-v16.1.css?v=16.1">
 </head>
 <body class="w-sun">
   <header>
@@ -28,7 +28,6 @@
       <div id="seedBar" class="seedbar"></div>
       <div id="quickGoal" class="quick-goal" aria-live="polite">🎯 Meta de hoje: colha sua primeira planta</div>
       <div class="farm-viewport" id="farmViewport" aria-label="Área rolável da fazenda"><div id="gameArea"></div></div>
-      <div id="world3dView" class="world3d-view hidden" aria-label="Visualização isométrica da fazenda"><canvas id="world3dCanvas"></canvas><p class="world3d-caption">Visão 3D da sua fazenda · na sala, a plantação compartilhada aparece com as ações de todos.</p></div>
       
       <button id="randomEvent" class="random-event hidden" type="button"></button>
       <div id="petBuddy" class="pet-buddy hidden" aria-label="Pets equipados"></div>
@@ -36,7 +35,6 @@
         <button data-a="harvestAll" class="harvest-all-button">🧺 Pegar tudo</button>
         <button data-a="sellAll" id="sellAllBtn">🛒 Vender tudo</button>
         <button data-a="expand" id="expandBtn">🌱 Expandir</button>
-        <button id="world3dToggle" type="button" aria-pressed="false">🌄 Ver em 3D</button>
         <button id="fsBtn">🖥️ Tela cheia</button>
       </div>
       <p class="hint farm-hint">🎮 Use as setas para escolher o canteiro e ESPAÇO para plantar ou colher. Também é possível clicar diretamente.</p>
@@ -153,7 +151,7 @@
             <input type="file" id="importFile" accept=".json" class="hidden">
           </div>
           <section class="save-slots-section"><h3>💾 Meus saves (5 espaços)</h3><p class="hint">Cada espaço guarda uma fazenda independente. Ao carregar, o jogo abre exatamente aquele progresso.</p><div id="saveSlotsPanel" class="save-slots-panel"></div></section>
-          <label for="languageSelect">🌐 Idioma do jogo</label><select id="languageSelect"><option value="pt">Português</option><option value="en">English</option><option value="es">Español</option></select>
+          <section class="language-settings"><label for="languageSelect">🌐 Idioma do jogo</label><select id="languageSelect"><option value="pt">Português</option><option value="en">English</option><option value="es">Español</option></select><small id="languageStatus" class="language-status" aria-live="polite">Idioma aplicado: Português</small></section>
           <div id="stats"></div>
           <button class="small" data-a="tutorial">📖 Reabrir tutorial completo</button>
           <p class="hint">O salvamento da fazenda fica neste navegador. Você pode exportar uma cópia do progresso antes de atualizar o jogo.</p>
@@ -193,6 +191,6 @@
   </div>
 
   <audio id="bgMusic" src="assets/audio/relaxed-scene.mp3" preload="metadata" loop></audio>
-  <script src="js/bootstrap.js?v=16.0"></script>
+  <script src="js/bootstrap.js?v=16.1"></script>
 </body>
 </html>
