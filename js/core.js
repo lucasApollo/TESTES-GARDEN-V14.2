@@ -484,7 +484,12 @@ function refreshHudAndSeeds(){
 }
 function updateUI(){ refreshHudAndSeeds(); ({shop:renderShop,bag:renderBag,orders:renderOrders,market:renderMarket,book:renderBook,cfg:renderCfg,mp:renderPlayers})[tab](); }
 function renderShop(){
-  let h=`<h3>⬆ Melhorias básicas</h3>`+[["speed","⚡ Crescimento"],["bonus","💎 Bônus de venda"]].map(([k,n])=>`<div class="item"><span>${n} nv ${S[k]}/${MAX_UPG}</span><button class="small" data-a="upg" data-w="${k}" ${S[k]>=MAX_UPG||S.coins<upCost(S[k])?"disabled":""}>${S[k]>=MAX_UPG?"MAX":"💰"+money(upCost(S[k]))}</button></div>`).join("");
+  let h=`<h3>⬆ Melhorias básicas</h3>`+[["speed","⚡ Crescimento"],["bonus","💎 Bônus de venda"]].map(([k,n])=>{
+    const level=Number(S[k])||0,cost=upCost(level),maxed=level>=MAX_UPG;
+    const current=k==="speed"?`Redução atual do tempo: ${Math.round((1-Math.pow(.9,level))*100)}%`:`Bônus base atual nas vendas: +${level*5}%`;
+    const desc=k==="speed"?"Cada nível reduz o tempo de crescimento das plantas.":"Cada nível aumenta o valor recebido ao vender frutas.";
+    return `<div class="item basic-upgrade-item"><div class="basic-upgrade-info"><div class="basic-upgrade-heading"><b>${n}</b><span class="basic-upgrade-level">Nível ${level}/${MAX_UPG}</span></div><small class="basic-upgrade-desc">${desc}</small><div class="basic-upgrade-values"><span class="basic-upgrade-value">${current}</span><span class="basic-upgrade-cost">${maxed?"Nível máximo":`Próximo nível: 💰${money(cost)}`}</span></div></div><button class="small basic-upgrade-buy" data-a="upg" data-w="${k}" ${maxed||S.coins<cost?"disabled":""}>${maxed?"MAX":"Comprar"}</button></div>`;
+  }).join("");
   h+=`<h3>✨ Melhorias avançadas</h3>`+Object.entries(EXTRA_UPGRADES).map(([k,u])=>{const lv=S.upgrades[k]||0,cost=extraUpgradeCost(k);return `<div class="item upgrade-item"><span>${u.emoji} <b>${u.name}</b> · Nv ${lv}/${u.max}<br><small>${u.desc}</small></span><button class="small" data-a="upg" data-w="${k}" ${lv>=u.max||S.coins<cost?"disabled":""}>${lv>=u.max?"MAX":"💰"+money(cost)}</button></div>`;}).join("");
   const availablePackRarities=new Set(eligibleCrops().map(c=>c.r));
   const weightedPackOdds=mysteryPackOdds().filter(([rarity])=>availablePackRarities.has(rarity));
@@ -505,16 +510,17 @@ function renderBag(){   const ks=Object.keys(S.items).sort((a,b)=>unitValue(b)-u
    $("tab-bag").innerHTML=`<h3>🎒 Colheita (${invTotal()})</h3>`+(role==="client"?`<p class="readonly-note">🔒 Apenas o host pode vender as frutas desta fazenda compartilhada. Você pode colher normalmente.</p>`:"")+(ks.map(k=>{ const {c,m,x}=parseKey(k), cr=CROPS[c];
      return `<div class="item"><span>${cropIcon(cr,26)}${MUT[m].i} ${cr.n}${m!=="normal"?" "+MUT[m].n:""} <b class="quantity-badge">×${S.items[k]}</b><br><small>${itemFactorLabel(x)} · 💰${money(unitValue(k))} cada</small></span>${role==="client"?"":`<button class="small" data-a="sell" data-k="${k}">Vender</button>`}</div>`; }).join("")||"<p>Vazia.</p>")+     `<h3>🌰 Sementes</h3>`+(Object.keys(S.seeds).filter(c=>S.seeds[c]>0&&CROPS[c]).map(c=>`${seedIcon(CROPS[c],24)} <b class="quantity-badge">×${S.seeds[c]}</b>`).join(" &nbsp; ")||"Nenhuma"); }
 function renderOrders(){
-  const cards=[...S.orders].reverse().map(o=>{
+  const cards=[...S.orders].reverse().map((o,index)=>{
     const ok=Object.entries(o.need).every(([c,q])=>have(c)>=q),payout=orderPayout(o),xp=orderXp(o),plan=orderSeedPlan(o);
     const buyQty=plan.entries.reduce((n,x)=>n+x.buy,0),waiting=plan.entries.filter(x=>x.growing||x.ripeOnFarm||x.owned);
     const products=plan.entries.map(x=>{
       const c=CROPS[x.crop];
-      return `${cropIcon(c,18)} ${esc(c?.n||x.crop)} <small>📦 ${Math.min(x.ready,x.required)}/${x.required} · 🌿 ${x.growing} crescendo · 🧺 ${x.ripeOnFarm} pronta(s) · 🌰 ${x.owned} semente(s)</small>`;
-    }).join('<br>');
+      const progress=Math.min(x.ready,x.required);
+      return `<div class="order-product-row"><span class="order-product-name">${cropIcon(c,24)} <b>${esc(c?.n||x.crop)}</b></span><span class="order-product-count">${progress}/${x.required}</span><small>🌱 ${x.growing} crescendo · 🧺 ${x.ripeOnFarm} pronta(s) · 🌰 ${x.owned} semente(s)</small></div>`;
+    }).join("");
     let purchaseControl='';
     if(!ok&&buyQty>0&&!plan.blocked){
-      purchaseControl=`<button class="small" data-a="buyOrder" data-id="${o.id}" ${S.coins<plan.cost?'disabled':''} title="Compra apenas o que não está no inventário, na horta ou nas sementes guardadas">🛒 Comprar ${buyQty} · ${money(plan.cost)}</button>`;
+      purchaseControl=`<button class="small order-buy-button" data-a="buyOrder" data-id="${esc(o.id)}" ${S.coins<plan.cost?'disabled':''}>🛒 Comprar ${buyQty} · ${money(plan.cost)}</button>`;
     }else if(!ok&&plan.blocked){
       purchaseControl=`<span class="order-status blocked">🔒 ${esc(plan.blocked)}</span>`;
     }else if(!ok&&waiting.length){
@@ -524,18 +530,34 @@ function renderOrders(){
     }else if(ok){
       purchaseControl=`<span class="order-status ready">✅ Tudo disponível</span>`;
     }
-    return `<div class="item order-item" style="--rc:${["#7f8c8d","#2980b9","#8e44ad","#e84393"][o.diff]}"><span class="order-info"><b>${esc(o.who)}</b><br>${products}<br><small>💰${money(payout)} ⭐${xp}${o.seed?" 🎁 sementes":""}</small></span><span class="order-buttons">${purchaseControl}<button class="small" data-a="deliver" data-id="${o.id}" ${ok?"":"disabled"}>Entregar</button><button class="small order-decline" data-a="declineOrder" data-id="${o.id}" title="Recusar sem penalidade">Recusar</button></span></div>`;
+    const difficulty=["Simples","Fácil","Média","Difícil"][Math.max(0,Math.min(3,Number(o.diff)||0))];
+    return `<article class="order-card order-diff-${Math.max(0,Math.min(3,Number(o.diff)||0))}">
+      <header class="order-card-header"><div class="order-client"><span class="order-kicker">ENCOMENDA ${index+1} · ${difficulty}</span><strong>${esc(o.who)}</strong></div><div class="order-reward"><b>💰 ${money(payout)}</b><span>⭐ ${xp} XP</span></div></header>
+      <div class="order-product-list">${products}</div>
+      <footer class="order-card-footer">${purchaseControl}<div class="order-main-actions"><button class="small order-deliver-button" data-a="deliver" data-id="${esc(o.id)}" ${ok?"":"disabled"}>Entregar</button><button class="small order-decline" data-a="declineOrder" data-id="${esc(o.id)}" title="Recusar sem penalidade">Recusar</button></div></footer>
+    </article>`;
   }).join("");
-  $("tab-orders").innerHTML=`<h3>📋 Encomendas</h3><p class="hint">Você pode recusar qualquer encomenda sem penalidade. As encomendas não têm prazo de expiração. Comprar faltantes considera frutas guardadas, plantas crescendo ou prontas na horta e sementes no inventário. Só aparece compra quando realmente falta semente. Se você já possui o necessário, plante, aguarde ou colha — não compre novamente.</p>${cards||"<p>Nenhum cliente agora...</p>"}`;
+  $("tab-orders").innerHTML=`<h3>📦 Encomendas</h3><p class="hint order-intro">Complete os pedidos para ganhar moedas e XP. Você pode recusar qualquer encomenda sem penalidade. Os pedidos não expiram. O jogo considera frutas guardadas, sementes e plantas que já estão crescendo antes de sugerir compras.</p><div class="order-list">${cards||"<p class=\"order-empty\">Nenhum cliente agora. Novas encomendas aparecerão aqui.</p>"}</div>`;
 }
 function renderMarket(){ $("tab-market").innerHTML=`<h3>🌦️ Eventos e frutas em alta</h3><p>${mk.crop?`<b>${cropIcon(CROPS[mk.crop],26)} ${CROPS[mk.crop].n}</b> vale 2x por <span class="cd" data-left="${mk.left}" data-t="${Date.now()}"></span>`:"Nenhum produto em alta agora."}</p><h3>🌦️ Clima atual</h3><p>${WEATHER[wk]}</p><p class="hint">Cada clima dá bônus para toda a fazenda: chuva 2x crescimento; tempestade +10%; neve +12% e maior chance de mutação congelada; neblina +8% e maior chance dourada; arco-íris +25% e maior chance Arco-íris; meteoros +15% e colheitas 4x; verão +30%; inverno +15%; Halloween +12%; Natal +20%. As mutações também melhoram o valor da fruta e podem acelerar o crescimento. Todas as plantas têm a mesma chance-base de mutação. Crescimento limitado a ${GROW_CAP}x.</p>`; }
 function renderBook(){
-  const all=Object.values(CROPS);let got=0;const muts=Object.keys(MUT);
-  all.forEach(c=>muts.forEach(m=>{if(S.disc[c.id+"|"+m])got++;}));
-  const total=Math.max(1,all.length*muts.length);
+  const all=Object.values(CROPS).sort((a,b)=>(rarityRank[a.r]??99)-(rarityRank[b.r]??99)||a.lv-b.lv||a.n.localeCompare(b.n));
+  const muts=Object.keys(MUT);
+  let got=0;all.forEach(c=>muts.forEach(m=>{if(S.disc[c.id+"|"+m])got++;}));
+  const total=Math.max(1,all.length*muts.length),percent=Math.round(got/total*100);
+  const groups=Object.keys(RAR).filter(r=>all.some(c=>c.r===r)).map((rarity,index)=>{
+    const crops=all.filter(c=>c.r===rarity);
+    const entries=crops.map(c=>{
+      const found=muts.filter(m=>S.disc[c.id+"|"+m]);
+      const chips=muts.map(m=>`<span class="encyclopedia-mutation ${S.disc[c.id+"|"+m]?"is-found":"is-unknown"}" title="${esc(MUT[m].n)}">${MUT[m].i||"N"} ${S.disc[c.id+"|"+m]?"✓":"·"}</span>`).join("");
+      return `<article class="encyclopedia-crop"><div class="encyclopedia-crop-head">${cropIcon(c,34)}<div class="encyclopedia-crop-meta"><b>${esc(c.n)}</b><small>Nível ${c.lv} · ${found.length}/${muts.length} mutações</small></div></div><div class="encyclopedia-mutations">${chips}</div></article>`;
+    }).join("");
+    const discovered=crops.filter(c=>muts.some(m=>S.disc[c.id+"|"+m])).length;
+    return `<details class="encyclopedia-rarity" ${index===0?"open":""}><summary><span class="encyclopedia-rarity-title">${esc(RAR[rarity][0])}</span><span class="encyclopedia-rarity-count">${discovered}/${crops.length} frutas descobertas</span></summary><div class="encyclopedia-crop-grid">${entries}</div></details>`;
+  }).join("");
   const petCount=(S.petDiscoveries||[]).length,eggCount=Object.keys(S.eggRecords||{}).filter(k=>(S.eggRecords[k]||0)>0).length;
   const eventCount=(S.eventDiscoveries||[]).length,giantCount=Number(S.stats?.giantHarvests)||0;
-  $("tab-book").innerHTML=`<h3>📖 Enciclopédia ${Math.round(got/total*100)}%</h3><div class="prog"><i style="width:${got/total*100}%"></i></div><div class="bk"><b></b>${muts.map(m=>`<b>${MUT[m].i||"•"}</b>`).join("")}`+all.map(c=>`<span style="text-align:left">${cropIcon(c,20)} ${esc(c.n)}</span>`+muts.map(m=>`<span class="${S.disc[c.id+"|"+m]?"y":"n"}">${S.disc[c.id+"|"+m]?"✔":"?"}</span>`).join("")).join("")+`</div><h3>📚 Coleções especiais</h3><div class="collection-summary"><div>🐾 Pets descobertos <b>${petCount}</b></div><div>🥚 Tipos de ovos chocados <b>${eggCount}/8</b></div><div>🌦️ Acontecimentos registrados <b>${eventCount}</b></div><div>🌳 Frutas gigantes colhidas <b>${giantCount}</b></div></div>`;
+  $("tab-book").innerHTML=`<h3>📖 Enciclopédia</h3><section class="encyclopedia-progress"><div><b>${percent}% descoberto</b><span>${got} de ${total} registros de frutas e mutações</span></div><div class="prog"><i style="width:${percent}%"></i></div></section><div class="encyclopedia-groups">${groups}</div><h3>📚 Coleções especiais</h3><div class="collection-summary"><div>🐾 <span>Pets descobertos</span><b>${petCount}</b></div><div>🥚 <span>Tipos de ovos chocados</span><b>${eggCount}/8</b></div><div>🌦️ <span>Acontecimentos registrados</span><b>${eventCount}</b></div><div>🌳 <span>Frutas gigantes colhidas</span><b>${giantCount}</b></div></div>`;
 }
 function renderCfg(){   const s=S.stats, mm=Math.floor(S.time/60);
    $("stats").innerHTML=`<h3>📊 Estatísticas</h3>Plantadas: ${s.planted}<br>Colhidas: ${s.harvested}<br>Vendidas: ${s.sold}<br>Moedas ganhas: ${money(s.earned)}<br>Maior venda: ${money(s.bestSale)}<br>Encomendas: ${s.orders}<br>Tempo de jogo: ${mm} min`; }
@@ -551,13 +573,12 @@ function setStatus(t,c=""){ $("status").textContent=t; $("status").className="st
    setStatus("Jogando sozinho"); renderFarm(); updateUI(); }
 function readName(){const v=$("nameInput").value.trim();if(!v||/^jogador\s*\d*$/i.test(v)){toast("Digite um nome próprio antes de criar ou entrar em uma sala.");$("nameInput").focus();return false;}S.name=v.slice(0,14);$("nameInput").value=S.name;S.color=rnd(COLORS);players.host={name:S.name,color:S.color};return true;}
 const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join(""); function pushPlayers(){ broadcast({t:"players",players}); renderPlayers(); } function getRuntimeIceServers(){
-  const configured=Array.isArray(window.GAG_CONFIG?.TURN_SERVERS)?window.GAG_CONFIG.TURN_SERVERS.slice():[];
-  try{
-    const saved=JSON.parse(localStorage.getItem("gag-turn-config-v15")||"null");
-    if(saved&&typeof saved.url==="string"&&/^(turn|turns):/i.test(saved.url)&&saved.username&&saved.credential){
-      configured.push({urls:saved.url.trim(),username:String(saved.username).slice(0,200),credential:String(saved.credential).slice(0,300)});
-    }
-  }catch(error){console.warn("Configuração TURN local inválida; usando STUN.");}
+  // A configuração avançada não é exposta aos jogadores. Um administrador pode
+  // fornecer TURN em GAG_CONFIG.TURN_SERVERS quando hospedar a própria infraestrutura.
+  try { localStorage.removeItem("gag-turn-config-v15"); } catch (_) {}
+  const configured=Array.isArray(window.GAG_CONFIG?.TURN_SERVERS)
+    ? window.GAG_CONFIG.TURN_SERVERS.filter(server=>server&&server.urls).slice(0,4)
+    : [];
   return [{urls:"stun:stun.l.google.com:19302"},...configured];
 }
 function createPeer(peerId){
@@ -742,12 +763,7 @@ $("createBtn").onclick=()=>{   if(typeof Peer==="undefined"){ toast("PeerJS não
    document.addEventListener("fullscreenchange",refreshFullscreenButton);
    document.addEventListener("webkitfullscreenchange",refreshFullscreenButton);
    refreshFullscreenButton();
-   // TURN configurável localmente por cada navegador (credenciais não são enviadas ao GitHub).
-   const turnUrlInput=$("turnUrl"),turnUserInput=$("turnUsername"),turnCredentialInput=$("turnCredential"),turnStatus=$("turnConfigStatus");
-   function loadTurnForm(){try{const saved=JSON.parse(localStorage.getItem("gag-turn-config-v15")||"null");if(saved){turnUrlInput.value=saved.url||"";turnUserInput.value=saved.username||"";turnStatus.textContent="TURN configurado neste navegador. Todos os participantes devem configurar um TURN compatível.";}}catch(_){}}
-   $("saveTurnConfig")?.addEventListener("click",()=>{const url=String(turnUrlInput?.value||"").trim(),username=String(turnUserInput?.value||"").trim(),credential=String(turnCredentialInput?.value||"");if(!/^(turn|turns):[^\s]+$/i.test(url)||!username||!credential){if(turnStatus)turnStatus.textContent="Informe uma URL turn:/turns:, usuário e credencial válidos.";return;}try{localStorage.setItem("gag-turn-config-v15",JSON.stringify({url,username,credential}));if(turnStatus)turnStatus.textContent="TURN salvo neste navegador. Recarregue o jogo e peça aos participantes para configurar o mesmo serviço.";turnCredentialInput.value="";}catch(_){if(turnStatus)turnStatus.textContent="Não foi possível salvar a configuração TURN.";}});
-   $("clearTurnConfig")?.addEventListener("click",()=>{localStorage.removeItem("gag-turn-config-v15");if(turnUrlInput)turnUrlInput.value="";if(turnUserInput)turnUserInput.value="";if(turnCredentialInput)turnCredentialInput.value="";if(turnStatus)turnStatus.textContent="TURN removido. O jogo usará somente STUN.";});
-   loadTurnForm();
+   try { localStorage.removeItem("gag-turn-config-v15"); } catch (_) {}
    // ESC alterna o menu principal sem interferir em campos de texto ou modais.
    const mainMenuElement=$("mainMenu");
    document.addEventListener("keydown",event=>{

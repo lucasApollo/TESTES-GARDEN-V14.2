@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#28583a">
-  <title>Grow a Garden 2D — SUPREMA v16.2</title>
-  <link rel="stylesheet" href="styles-v16.2.css?v=16.2">
+  <title>Grow a Garden 2D — SUPREMA v16.4</title>
+  <link rel="stylesheet" href="styles-v16.4.css?v=16.4">
 </head>
 <body class="w-sun">
   <header>
@@ -107,15 +107,7 @@
           <div id="chat" class="chat"></div>
           <div class="row"><input id="chatInput" type="text" maxlength="120" placeholder="Mensagem..."><button id="chatBtn" class="small">Enviar</button></div>
           <p class="hint">Todos compartilham saldo, sementes, colheitas, melhorias e canteiro. O host mantém a sala aberta.</p>
-          <details class="network-settings"><summary>🛜 Configuração avançada de conexão (TURN)</summary>
-            <p class="hint">Em redes restritivas, cada participante precisa configurar um servidor TURN. Use credenciais temporárias/seguras do seu provedor; não publique senhas no GitHub.</p>
-            <label for="turnUrl">URL do servidor TURN (ex.: turns:turn.seuprovedor.com:5349)</label><input id="turnUrl" type="text" placeholder="turns:seu-servidor:5349" autocomplete="off">
-            <label for="turnUsername">Usuário TURN</label><input id="turnUsername" type="text" autocomplete="off">
-            <label for="turnCredential">Senha/credencial TURN</label><input id="turnCredential" type="password" autocomplete="new-password">
-            <div class="row"><button id="saveTurnConfig" class="small" type="button">Salvar configuração neste navegador</button><button id="clearTurnConfig" class="small danger" type="button">Limpar</button></div>
-            <p id="turnConfigStatus" class="hint" aria-live="polite">TURN não configurado. STUN será usado como alternativa.</p>
-          </details>
-        </div>
+</div>
 
         <div id="tab-cfg" class="tab hidden">
           <h3>⚙️ Configurações</h3>
@@ -128,22 +120,18 @@
             <label for="sfxVol">Volume dos efeitos <b id="sfxVolLabel">75%</b></label>
             <input type="range" id="sfxVol" min="0" max="100" step="5" value="75">
             <label for="ambienceChk">Sons ambientes de fazenda</label><input type="checkbox" id="ambienceChk" checked>
-            <label for="musicMood">Trilha original por clima</label><select id="musicMood"><option value="auto">Automática (hora do dia)</option><option value="dawn">Amanhecer</option><option value="rain">Chuva tranquila</option><option value="night">Noite estrelada</option><option value="garden">Jardim calmo</option></select>
           </div>
           <label><input type="checkbox" id="redChk"> ✨ Reduzir animações</label>
           <label><input type="checkbox" id="darkModeChk"> 🌙 Modo escuro</label>
-          <section class="spotify-panel">
-            <h3>🎧 Seu player de música</h3>
-            <p class="hint">Pesquise pelo nome em sua plataforma favorita ou cole diretamente um link. A busca abre a página oficial do serviço para você escolher a faixa e copiar seu link.</p>
-            <label for="musicProvider">Plataforma para pesquisar</label>
-            <div class="music-search-form"><select id="musicProvider"><option value="spotify">Spotify</option><option value="deezer">Deezer</option><option value="youtube">YouTube</option><option value="youtubeMusic">YouTube Music</option><option value="esound">eSound</option></select><input id="musicSearchQuery" type="search" placeholder="Nome da música ou artista" autocomplete="off"><button type="button" class="small primary" id="musicSearchBtn">🔎 Pesquisar</button></div>
+          <section class="spotify-panel music-library-panel">
+            <h3>🎧 Player de música</h3>
+            <p class="hint">Pesquise pelo nome da música, álbum ou artista. Os resultados aparecem aqui mesmo, sem abrir outra aba.</p>
+            <label for="musicSearchQuery">Música, álbum ou artista</label>
+            <div class="music-search-form"><input id="musicSearchQuery" type="search" placeholder="Digite o nome da música, álbum ou artista" autocomplete="off"><button type="button" class="small primary" id="musicSearchBtn">🔎 Pesquisar</button></div>
+            <p id="musicSearchStatus" class="hint" aria-live="polite">Digite uma busca para encontrar músicas.</p>
             <div id="musicSearchResult" class="music-search-result" aria-live="polite"></div>
-            <label for="spotifyUrl">Coloque o link da sua playlist/música</label>
-            <div class="spotify-form"><input id="spotifyUrl" type="url" placeholder="Cole o link do Spotify, Deezer, YouTube ou eSound" autocomplete="url"><button type="button" class="small primary" id="spotifyLoadBtn">Conectar player</button></div>
-            <div class="spotify-actions"><button type="button" class="small danger" id="spotifyClearBtn">Desconectar</button></div>
-            <p id="spotifyStatus" class="hint" aria-live="polite">Nenhum player conectado neste navegador.</p>
-            <div id="spotifyPlayer" class="spotify-player"></div>
-            <small class="hint">A escolha fica salva apenas neste navegador. Cada jogador ouve sua própria música; o áudio não é compartilhado pela sala.</small>
+            <div class="music-preview-player"><b id="musicPreviewTitle">Nenhuma faixa selecionada</b><audio id="musicSearchAudio" controls preload="none"></audio></div>
+            <small class="hint">A pesquisa e a reprodução da prévia acontecem dentro do jogo. Algumas faixas oferecem apenas prévias curtas, conforme a disponibilidade do catálogo.</small>
           </section>
           <div class="row">
             <button class="small" id="exportBtn">📤 Exportar progresso</button>
@@ -191,6 +179,6 @@
   </div>
 
   <audio id="bgMusic" src="assets/audio/relaxed-scene.mp3" preload="metadata" loop></audio>
-  <script src="js/bootstrap.js?v=16.2"></script>
+  <script src="js/bootstrap.js?v=16.4"></script>
 </body>
 </html>

@@ -518,10 +518,14 @@
     toast(`${b.emoji} ${b.name} desbloqueada!`); checkAchievements(); updateUI(); save();
   }
   function renderBiomes(){
-    $("tab-biomes").innerHTML=`<h3>🗺️ Biomas</h3><p class="hint">Cada bioma compartilha o progresso do jogador, mas tem vantagens e sementes próprias.</p>`+Object.entries(BIOMES).sort((a,b)=>a[1].level-b[1].level||a[1].cost-b[1].cost).map(([id,b])=>{
+    const cards=Object.entries(BIOMES).sort((a,b)=>a[1].level-b[1].level||a[1].cost-b[1].cost).map(([id,b])=>{
       const unlocked=S.unlockedBiomes.includes(id), active=S.activeBiome===id;
-      return `<div class="item"><span>${b.emoji} <b>${b.name}</b>${active?" · ATIVO":""}<br><small>${b.desc}<br>Nível ${b.level} · ${unlocked?"Desbloqueado":"💰"+money(b.cost)}</small></span><button class="small" data-a="biome" data-id="${id}" ${!unlocked&&(S.level<b.level||S.coins<b.cost)?"disabled":""}>${active?"Selecionado":unlocked?"Visitar":"Desbloquear"}</button></div>`;
+      const status=active?"EM USO":unlocked?"DESBLOQUEADO":"BLOQUEADO";
+      const buttonLabel=active?"Selecionado":unlocked?"Visitar":"Desbloquear";
+      const disabled=!unlocked&&(S.level<b.level||S.coins<b.cost);
+      return `<article class="biome-card ${active?"is-active":""} ${unlocked?"is-unlocked":"is-locked"}"><div class="biome-card-head"><span class="biome-emoji">${b.emoji}</span><div class="biome-card-title"><b>${esc(b.name)}</b><span class="biome-status ${active?"active":unlocked?"unlocked":"locked"}">${status}</span></div></div><p class="biome-description">${esc(b.desc)}</p><div class="biome-requirements"><span>⭐ Nível ${b.level}</span><b>${unlocked?"Sem custo":"💰 "+money(b.cost)}</b></div><button class="small biome-action" data-a="biome" data-id="${id}" ${disabled?"disabled":""}>${buttonLabel}</button></article>`;
     }).join("");
+    $("tab-biomes").innerHTML=`<h3>🗺️ Biomas</h3><p class="hint">Os biomas desbloqueados podem ser selecionados a qualquer momento. Cada um tem ambiente, clima e culturas próprios.</p><div class="biome-grid">${cards}</div>`;
   }
   function buyStructure(type){
     const d=STRUCTURES[type]; if(!d)return;
@@ -542,18 +546,16 @@
     const {c,m,x}=parseKey(k); if(GOODS[c]) return Math.round(GOODS[c].sell*MUT[m].x*x*sellMul());
     return unitValueBase(k);
   };
-  // A mochila aceita tanto culturas quanto produtos processados.
+  // Mochila simplificada: sem filtros, busca ou favoritos. Mostra todos os itens em listas claras.
   renderBag=function(){
-    const favKey="gag-inventory-favorites-v1", favs=(()=>{try{return new Set(JSON.parse(localStorage.getItem(favKey)||"[]"));}catch{return new Set();}})();
     const ks=Object.keys(S.items).sort((a,b)=>unitValue(b)-unitValue(a));
     const crops=(ks.map(k=>{ const {c,m,x}=parseKey(k), cr=CROPS[c]||GOODS[c]; if(!cr)return "";
-      return `<div class="item inventory-entry" data-search="${esc((cr.n+" "+MUT[m].n).toLowerCase())}" data-fav="${favs.has(k)}"><span>${cropIcon(cr,26)}${MUT[m].i} ${esc(cr.n)}${m!=="normal"?" "+MUT[m].n:""} <b class="quantity-badge">×${S.items[k]}</b><br><small>${itemFactorLabel(x)} · 💰${money(unitValue(k))} cada</small></span><span><button class="small inventory-fav" data-key="${esc(k)}" title="Favoritar">${favs.has(k)?"★":"☆"}</button> <button class="small" data-a="sell" data-k="${k}">Vender</button></span></div>`; }).join("")||"<p>Vazia.</p>");
-    const seeds=Object.keys(S.seeds).filter(c=>S.seeds[c]>0&&CROPS[c]).sort((a,b)=>CROPS[a].seed-CROPS[b].seed).map(c=>`<div class="item"><span>${seedIcon(CROPS[c],26)} ${esc(CROPS[c].n)} <b class="quantity-badge">×${S.seeds[c]}</b></span><button class="small" data-a="sel" data-c="${c}">Selecionar</button></div>`).join("")||"<p>Nenhuma semente.</p>";
-    const fertilizers=Object.entries(FERTILIZERS).map(([type,f])=>{const count=Number(S.fertilizers?.[type])||0;return count>0?`<div class="item"><span>${f.emoji} <b>${f.name}</b> <b class="stock-count-badge">×${count}</b><br><small>${f.desc}</small></span><button class="small" data-a="fertilizerMode" data-type="${type}">Usar</button></div>`:"";}).join("")||"<p>Nenhum fertilizante. Compre na Oficina.</p>";
-    $("tab-bag").innerHTML=`<h3>🎒 Colheita (${invTotal()})</h3><input id="inventorySearch" type="search" placeholder="Buscar fruta ou mutação…" aria-label="Buscar no inventário"><label><input id="inventoryFavOnly" type="checkbox"> ★ Favoritos</label>${crops}<h3>🌰 Sementes</h3>${seeds}<h3>🧪 Fertilizantes</h3>${fertilizers}`;
-    const bag=$("tab-bag"),applyFilter=()=>{const q=(bag.querySelector("#inventorySearch")?.value||"").toLowerCase(),only=!!bag.querySelector("#inventoryFavOnly")?.checked;bag.querySelectorAll(".inventory-entry").forEach(el=>{el.hidden=!!(q&&!el.dataset.search.includes(q)||only&&el.dataset.fav!=="true");});};
-    bag.querySelector("#inventorySearch")?.addEventListener("input",applyFilter);bag.querySelector("#inventoryFavOnly")?.addEventListener("change",applyFilter);
-    bag.querySelectorAll(".inventory-fav").forEach(btn=>btn.addEventListener("click",()=>{const k=btn.dataset.key;favs.has(k)?favs.delete(k):favs.add(k);try{localStorage.setItem(favKey,JSON.stringify([...favs]));}catch{}renderBag();}));
+      return `<div class="item backpack-entry"><span>${cropIcon(cr,26)} ${MUT[m].i} ${esc(cr.n)}${m!=="normal"?" "+MUT[m].n:""} <b class="quantity-badge">×${Number(S.items[k])||0}</b><br><small>${itemFactorLabel(x)} · 💰${money(unitValue(k))} cada</small></span>${role==="client"?"":`<button class="small" data-a="sell" data-k="${k}">Vender</button>`}</div>`;
+    }).join("")||"<p>Você ainda não tem frutas colhidas.</p>");
+    const seeds=Object.keys(S.seeds).filter(c=>S.seeds[c]>0&&CROPS[c]).sort((a,b)=>CROPS[a].seed-CROPS[b].seed).map(c=>`<div class="item backpack-entry"><span>${seedIcon(CROPS[c],26)} ${esc(CROPS[c].n)} <b class="quantity-badge">×${Number(S.seeds[c])||0}</b></span><button class="small" data-a="sel" data-c="${c}">Selecionar</button></div>`).join("")||"<p>Nenhuma semente guardada.</p>";
+    const fertilizers=Object.entries(FERTILIZERS).map(([type,f])=>{const count=Number(S.fertilizers?.[type])||0;return count>0?`<div class="item backpack-entry"><span>${f.emoji} <b>${f.name}</b> <b class="stock-count-badge">×${count}</b><br><small>${f.desc}</small></span><button class="small" data-a="fertilizerMode" data-type="${type}">Usar</button></div>`:"";}).join("")||"<p>Nenhum fertilizante guardado. Compre na Oficina.</p>";
+    const readOnly=role==="client"?`<p class="readonly-note">🔒 Apenas o host pode vender as frutas desta fazenda compartilhada. Você pode colher normalmente.</p>`:"";
+    $("tab-bag").innerHTML=`<h3>🎒 Mochila · ${invTotal()} frutas</h3>${readOnly}<h3>🍓 Frutas colhidas</h3>${crops}<h3>🌰 Sementes</h3>${seeds}<h3>🧪 Fertilizantes</h3>${fertilizers}`;
   };
   function renderWorkshop(){
     const structures=Object.entries(STRUCTURES).map(([k,d])=>`<div class="item"><span>${d.emoji} <b>${d.name}</b> · ${d.desc}<br><small>Em estoque: <b class="stock-count-badge">×${S.structureItems[k]||0}</b> · 💰${money(d.cost)}</small></span><span class="btns"><button class="small" data-a="structureBuy" data-k="${k}" ${S.coins<d.cost?"disabled":""}>Comprar</button><button class="small" data-a="structurePlace" data-k="${k}" ${(S.structureItems[k]||0)<1?"disabled":""}>Colocar</button></span></div>`).join("");

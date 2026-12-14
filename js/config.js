@@ -1,13 +1,13 @@
 (() => {
   "use strict";
   window.GAG_CONFIG = Object.freeze({
-    VERSION: 16.2,
+    VERSION: 16.4,
     SAVE_KEY: "gag-save",
     PREFS_KEY: "gag-prefs-v16.0",
     MAX_LEVEL: 56,
     MAX_FARM: 14,
     AUDIO_DEFAULT_VOLUME: 60,
-    // Configure TURN only with credentials from your own provider. Never commit permanent secrets to a public repository.
+    // Optional TURN servers may be configured by the project maintainer, never by players in the interface.
     TURN_SERVERS: Object.freeze([]),
     // PeerServer padrão. Pode ser substituído por um servidor próprio HTTPS.
     PEER_SERVER: Object.freeze({ host: "0.peerjs.com", port: 443, path: "/", secure: true }),

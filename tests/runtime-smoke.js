@@ -109,7 +109,7 @@ test("Transferência de host promove o participante escolhido e reabre o mesmo c
 });
 
 test("Inicialização do jogo no DOM simulado",()=>{
-  assert.equal(vm.runInContext("VER",context),16.2);
+  assert.equal(vm.runInContext("VER",context),16.4);
   assert.ok(vm.runInContext("S && F && Array.isArray(F.t)",context));
   assert.ok(vm.runInContext("typeof actions.tab === 'function'",context));
   assert.ok(vm.runInContext("typeof clickTile === 'function'",context));
@@ -135,6 +135,12 @@ test("Quantidades da loja, mochila e barra de sementes são renderizadas em badg
   const bag=get("tab-bag").innerHTML;
   assert.match(bag,/quantity-badge[^>]*>×456/);
   assert.match(bag,/quantity-badge[^>]*>×123/);
+  assert.doesNotMatch(bag,/inventorySearch|inventoryFavOnly|Favoritos|inventory-fav/);
+  vm.runInContext('S.speed=2;S.bonus=3;actions.tab({tab:"shop"})',context);
+  const basicShop=get("tab-shop").innerHTML;
+  assert.match(basicShop,/Redução atual do tempo: 19%/);
+  assert.match(basicShop,/Bônus base atual nas vendas: \+15%/);
+  assert.match(basicShop,/basic-upgrade-cost/);
 });
 
 
@@ -268,16 +274,13 @@ test("Host não redesenha a aba de fusão quando alguém planta",()=>{
   assert.equal(updates,0);
 });
 
-test("Spotify aceita link de playlist e rejeita domínios falsos",()=>{
-  const valid=vm.runInContext(`window.GAGPreferences.parseSpotifyLink("https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M")`,context);
-  const invalid=vm.runInContext(`window.GAGPreferences.parseSpotifyLink("https://open.spotify.fake/track/123")`,context);
-  const track=vm.runInContext(`window.GAGPreferences.parseSpotifyLink("https://open.spotify.com/track/123ABC")`,context);
-  const album=vm.runInContext(`window.GAGPreferences.parseSpotifyLink("https://open.spotify.com/album/123ABC")`,context);
-  assert.equal(valid.type,"playlist");
-  assert.equal(valid.id,"37i9dQZF1DXcBWIGoYBM5M");
-  assert.equal(track.type,"track");
-  assert.deepEqual({type:album.type,id:album.id},{type:"album",id:"123ABC"});
-  assert.equal(invalid,null);
+test("Interface musical não exige Spotify nem plataforma externa",()=>{
+  assert.ok(get("musicSearchQuery"));
+  assert.ok(get("musicSearchBtn"));
+  assert.ok(get("musicSearchResult"));
+  assert.ok(get("musicSearchAudio"));
+  assert.equal(typeof context.window.GAGPreferences.searchMusicByName,"function");
+  assert.equal(typeof context.window.GAGPreferences.parseSpotifyLink,"undefined");
 });
 
 test("Modo escuro aplica classe e salva a preferência",()=>{
@@ -420,14 +423,12 @@ test("Colheita aprovada atualiza inventário compartilhado e limpa o canteiro em
 });
 
 
-test("Busca de música por nome abre a pesquisa oficial e mantém link alternativo visível",()=>{
-  get("musicSearchResult").children=[];get("musicSearchResult").textContent="";
-  assert.equal(vm.runInContext('window.GAGPreferences.searchMusicByName("Take On Me", "deezer")',context),true);
-  const link=get("musicSearchResult").children[0];
-  assert.ok(link);assert.equal(link.target,"_blank");assert.equal(link.rel,"noopener noreferrer");
-  assert.match(link.href,/deezer\.com\/search\/Take%20On%20Me/);
-  assert.match(get("spotifyStatus").textContent,/copie o link dela/);
-  assert.equal(vm.runInContext('window.GAGPreferences.parseMusicLink("https://esound.app/music")?.provider',context),"eSound");
+test("Pesquisa musical por nome, álbum ou artista permanece dentro do jogo",()=>{
+  assert.equal(typeof context.window.GAGPreferences.searchMusicByName,"function");
+  assert.ok(get("musicSearchQuery"));
+  assert.ok(get("musicSearchResult"));
+  assert.ok(get("musicSearchAudio"));
+  assert.equal(typeof context.window.GAGPreferences.parseMusicLink,"undefined");
 });
 
 test("Plantio e colheita de clientes usam comandos de sala com sessão e ID único",()=>{
@@ -485,20 +486,44 @@ test("Erro peer-unavailable devolve jogador ao modo solo e mostra explicação",
   context.Peer=undefined;
 });
 
-test("Spotify conecta iframe embed e salva link apenas localmente",()=>{
-  const input=get("spotifyUrl");
-  input.value="https://open.spotify.com/track/123ABC";
-  get("spotifyLoadBtn").click();
-  const frame=get("spotifyPlayer").children[0];
-  assert.ok(frame);
-  assert.match(frame.src,/open\.spotify\.com\/embed\/track\/123ABC/);
-  assert.equal(localStorage.getItem("gag-spotify-embed-v1"),input.value);
+test("Pesquisa de música fica dentro do jogo e oferece prévia sem abrir outra aba",()=>{
+  assert.ok(get("musicSearchQuery"));
+  assert.ok(get("musicSearchBtn"));
+  assert.ok(get("musicSearchResult"));
+  assert.ok(get("musicSearchAudio"));
+  assert.equal(typeof context.window.GAGPreferences.searchMusicByName,"function");
+  assert.equal(typeof context.window.GAGPreferences.parseSpotifyLink,"undefined");
 });
 
-
-test("Renderização da enciclopédia não contém fusões nem híbridas",()=>{
+test("Enciclopédia renderiza grupos por raridade, culturas e estados de mutação",()=>{
   vm.runInContext('actions.tab({tab:"book"})',context);
-  assert.doesNotMatch(get("tab-book").innerHTML,/Fusão|laboratório|híbrida/i);
+  const markup=get("tab-book").innerHTML;
+  assert.doesNotMatch(markup,/Fusão|laboratório|híbrida/i);
+  assert.match(markup,/encyclopedia-progress/);
+  assert.match(markup,/encyclopedia-rarity/);
+  assert.match(markup,/encyclopedia-crop/);
+  assert.match(markup,/encyclopedia-mutation/);
+});
+
+test("Encomendas mostram nome, quantidade, recompensa e ações visíveis",()=>{
+  vm.runInContext('role="host";S.level=20;S.rebirths=0;S.items={};S.seeds={};S.orders=[{id:"ui-order-1",who:"Cliente de teste",diff:1,need:{carrot:3},coins:300,xp:60,seed:false}];actions.tab({tab:"orders"})',context);
+  const markup=get("tab-orders").innerHTML;
+  assert.match(markup,/Cliente de teste/);
+  assert.match(markup,/order-reward/);
+  assert.match(markup,/order-product-count/);
+  assert.match(markup,/order-buy-button/);
+  assert.match(markup,/data-a="declineOrder"/);
+  assert.match(markup,/data-a="deliver"/);
+});
+
+test("Biomas mostram estado de desbloqueio, nome e botão selecionado",()=>{
+  vm.runInContext('S.level=56;S.unlockedBiomes=["garden","greenhouse"];S.activeBiome="greenhouse";actions.tab({tab:"biomes"})',context);
+  const markup=get("tab-biomes").innerHTML;
+  assert.match(markup,/biome-card/);
+  assert.match(markup,/EM USO/);
+  assert.match(markup,/DESBLOQUEADO/);
+  assert.match(markup,/Selecionado/);
+  assert.match(markup,/Horta Principal/);
 });
 
 test("Botões da loja usam quantidades x1, x5, x10, x25, x50 e x100",()=>{
@@ -522,8 +547,8 @@ test("Tabela XP: cenoura 1+3, batata 2+5, teto 3.000 e taxa até 3×",()=>{
   assert.equal(result.max,3000);
   assert.ok(result.maxRate<=result.carrot.rate*3+0.001,`XP/sec máximo ${result.maxRate}, cenoura ${result.carrot.rate}`);
   assert.ok(Math.max(...result.table.map(x=>x.grow))<=1500);
-  fs.writeFileSync(path.join(root,"TABELA-XP-v16.2.json"),JSON.stringify(result.table,null,2));
-  fs.writeFileSync(path.join(root,"TABELA-XP-v16.2.md"),"# Tabela de XP — Grow a Garden 2D v16.2\n\nXP por plantar + colher; taxa é XP total dividido pelo tempo de crescimento.\n\n| Planta | Tempo (s) | Plantar | Colher | Total | XP/s |\n|---|---:|---:|---:|---:|---:|\n"+result.table.map(x=>`| ${x.name.replace(/\|/g,"/")} | ${x.grow} | ${x.plant} | ${x.harvest} | ${x.total} | ${x.rate} |`).join("\n")+"\n");
+  fs.writeFileSync(path.join(root,"TABELA-XP-v16.4.json"),JSON.stringify(result.table,null,2));
+  fs.writeFileSync(path.join(root,"TABELA-XP-v16.4.md"),"# Tabela de XP — Grow a Garden 2D v16.4\n\nXP por plantar + colher; taxa é XP total dividido pelo tempo de crescimento.\n\n| Planta | Tempo (s) | Plantar | Colher | Total | XP/s |\n|---|---:|---:|---:|---:|---:|\n"+result.table.map(x=>`| ${x.name.replace(/\|/g,"/")} | ${x.grow} | ${x.plant} | ${x.harvest} | ${x.total} | ${x.rate} |`).join("\n")+"\n");
 });
 
 test("Há pelo menos 10 missões diárias e exatamente 70 semanais mais difíceis",()=>{
@@ -628,7 +653,7 @@ test("Handshake do host recebe cliente e aprova pedido pela conexão de sala sim
   peer.handlers.open("gag-ABCD");
   const conn={peer:"cliente-integracao",open:false,handlers:{},sent:[],on(name,fn){this.handlers[name]=fn;},send(message){this.sent.push(message);},close(){this.open=false;this.handlers.close?.();}};
   peer.handlers.connection(conn);conn.open=true;conn.handlers.open();
-  conn.handlers.data({t:"hello",name:"ClienteTeste",version:16.2});
+  conn.handlers.data({t:"hello",name:"ClienteTeste",version:16.4});
   assert.equal(vm.runInContext('players["cliente-integracao"].name',context),"ClienteTeste");
   assert.ok(conn.sent.some(message=>message.t==="farm"));
   conn.handlers.data({t:"roomCommand",action:"transactionRequest",payload:{kind:"buy",requestId:"handshake-buy-001",items:[{cropId:"carrot",qty:5}]}});
