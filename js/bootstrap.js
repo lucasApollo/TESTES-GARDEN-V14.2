@@ -6,9 +6,9 @@
     "https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"
   ];
   const appScripts=[
-    "js/config.js?v=15.0","js/i18n.js?v=15.0","js/audio.js?v=15.0","js/core.js?v=15.0",
-    "js/systems.js?v=15.0","js/room-enhancements.js?v=15.0",
-    "js/preferences.js?v=15.0","js/world3d.js?v=15.0"
+    "js/config.js?v=16.0","js/i18n.js?v=16.0","js/audio.js?v=16.0","js/crops-data.js?v=16.0","js/core.js?v=16.0",
+    "js/systems.js?v=16.0","js/room-enhancements.js?v=16.0",
+    "js/preferences.js?v=16.0","js/world3d.js?v=16.0"
   ];
   function load(src){
     return new Promise((resolve,reject)=>{

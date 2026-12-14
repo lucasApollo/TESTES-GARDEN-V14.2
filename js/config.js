@@ -1,9 +1,9 @@
 (() => {
   "use strict";
   window.GAG_CONFIG = Object.freeze({
-    VERSION: 15.0,
+    VERSION: 16.0,
     SAVE_KEY: "gag-save",
-    PREFS_KEY: "gag-prefs-v15.0",
+    PREFS_KEY: "gag-prefs-v16.0",
     MAX_LEVEL: 56,
     MAX_FARM: 14,
     AUDIO_DEFAULT_VOLUME: 60,

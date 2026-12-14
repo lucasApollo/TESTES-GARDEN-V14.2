@@ -1,7 +1,7 @@
-/* Localization layer — v15.0. Translates fixed interface labels and common notices. */
+/* Localization layer — SUPREMA v16.0. Translates fixed interface labels and common notices. */
 (() => {
   "use strict";
-  const STORAGE_KEY = "gag-language-v15";
+  const STORAGE_KEY = "gag-language-v16";
   const DICTIONARY = {
     en: {
       "Abrir menu":"Open menu", "Loja":"Shop", "Mochila":"Backpack", "Eventos":"Events",

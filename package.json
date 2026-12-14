@@ -1,8 +1,8 @@
 {
   "name": "grow-a-garden-2d",
-  "version": "15.0.0",
+  "version": "16.0.0",
   "private": true,
-  "description": "Grow a Garden 2D v15.0 — salvamentos, solo, mutações e handoff cooperativo.",
+  "description": "Grow a Garden 2D SUPREMA v16.0 — Pixel Art, pets, encomendas e progressão.",
   "scripts": {
     "test": "node tests/verify-project.js && node tests/runtime-smoke.js",
     "test:structure": "node tests/verify-project.js",

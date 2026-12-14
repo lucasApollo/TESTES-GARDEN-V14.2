@@ -75,7 +75,7 @@ function runScoped(file, exposure){
 const results=[];
 function test(name,fn){try{fn();results.push(`PASS ${name}`);}catch(e){results.push(`FAIL ${name}: ${e.stack||e.message}`);}}
 
-run("js/config.js");run("js/audio.js");run("js/core.js");vm.runInContext('window.__testCore={handle,act,hostApply,farmMsg,broadcastFarm,activeRoomConnections,getSharedSnapshot,applySharedSnapshot,handleHostTransfer};',context);
+run("js/config.js");run("js/audio.js");run("js/crops-data.js");run("js/core.js");vm.runInContext('window.__testCore={handle,act,hostApply,farmMsg,broadcastFarm,activeRoomConnections,getSharedSnapshot,applySharedSnapshot,handleHostTransfer};',context);
 runScoped("js/systems.js",'window.__testPets={ORELHA_CHANCE,EGG_INFO,EGG_ODDS,EGG_TIERS,PETS,PET_CATALOG_TIERS,hatchEgg};');
 runScoped("js/room-enhancements.js",'window.__testTx={txQueue,txIgnoreUntil,txLastRequestAt,txSeenRequests};');
 run("js/preferences.js");
@@ -109,7 +109,7 @@ test("Transferência de host promove o participante escolhido e reabre o mesmo c
 });
 
 test("Inicialização do jogo no DOM simulado",()=>{
-  assert.equal(vm.runInContext("VER",context),15.0);
+  assert.equal(vm.runInContext("VER",context),16.0);
   assert.ok(vm.runInContext("S && F && Array.isArray(F.t)",context));
   assert.ok(vm.runInContext("typeof actions.tab === 'function'",context));
   assert.ok(vm.runInContext("typeof clickTile === 'function'",context));
@@ -509,8 +509,8 @@ test("Tabela XP: cenoura 1+3, batata 2+5, teto 3.000 e taxa até 3×",()=>{
   assert.equal(result.max,3000);
   assert.ok(result.maxRate<=result.carrot.rate*3+0.001,`XP/sec máximo ${result.maxRate}, cenoura ${result.carrot.rate}`);
   assert.ok(Math.max(...result.table.map(x=>x.grow))<=1500);
-  fs.writeFileSync(path.join(root,"TABELA-XP-v15.0.json"),JSON.stringify(result.table,null,2));
-  fs.writeFileSync(path.join(root,"TABELA-XP-v15.0.md"),"# Tabela de XP — Grow a Garden 2D v15.0\n\nXP por plantar + colher; taxa é XP total dividido pelo tempo de crescimento.\n\n| Planta | Tempo (s) | Plantar | Colher | Total | XP/s |\n|---|---:|---:|---:|---:|---:|\n"+result.table.map(x=>`| ${x.name.replace(/\|/g,"/")} | ${x.grow} | ${x.plant} | ${x.harvest} | ${x.total} | ${x.rate} |`).join("\n")+"\n");
+  fs.writeFileSync(path.join(root,"TABELA-XP-v16.0.json"),JSON.stringify(result.table,null,2));
+  fs.writeFileSync(path.join(root,"TABELA-XP-v16.0.md"),"# Tabela de XP — Grow a Garden 2D v16.0\n\nXP por plantar + colher; taxa é XP total dividido pelo tempo de crescimento.\n\n| Planta | Tempo (s) | Plantar | Colher | Total | XP/s |\n|---|---:|---:|---:|---:|---:|\n"+result.table.map(x=>`| ${x.name.replace(/\|/g,"/")} | ${x.grow} | ${x.plant} | ${x.harvest} | ${x.total} | ${x.rate} |`).join("\n")+"\n");
 });
 
 test("Há pelo menos 10 missões diárias e exatamente 70 semanais mais difíceis",()=>{
@@ -522,15 +522,45 @@ test("Há pelo menos 10 missões diárias e exatamente 70 semanais mais difícei
   for(const row of byType)assert.ok(row.weekly>row.daily,`meta semanal de ${row.type} (${row.weekly}) deve superar a diária (${row.daily})`);
 });
 
-test("7 ovos normais têm chances progressivas e Ovo Legends garante Orelha",()=>{
+test("10 ovos normais têm chances progressivas e Ovo Legends garante Orelha",()=>{
   const info=vm.runInContext(`({chance:window.__testPets.ORELHA_CHANCE,price:window.__testPets.EGG_INFO.legends.cost,odds:window.__testPets.EGG_ODDS.legends,regular:Object.keys(window.__testPets.EGG_INFO).filter(k=>k!=="legends").length})`,context);
-  assert.deepEqual(Array.from(info.chance),[.001,.005,.01,.015,.02,.025,.03]);
-  assert.equal(info.regular,7);
+  assert.deepEqual(Array.from(info.chance),[.001,.005,.01,.015,.02,.025,.03,.035,.04,.045]);
+  assert.equal(info.regular,10);
   assert.equal(info.price,30000000);
   assert.equal(info.odds[0][0],"legends");
   assert.equal(info.odds[0][1],1);
   vm.runInContext(`S.petEgg={tier:"legends",hatchAt:Date.now()-1000};S.pets=[];window.__testPets.hatchEgg();`,context);
   assert.equal(vm.runInContext('S.pets.some(p=>p.kind==="orelha")',context),true);
+});
+
+
+test("O catálogo de pets inclui 10 raridades + Legends e IDs únicos",()=>{
+  const info=vm.runInContext(`({count:window.__testPets.PETS.length,tiers:window.__testPets.PET_CATALOG_TIERS,ids:window.__testPets.PETS.map(p=>p.id),higher:window.__testPets.PETS.filter(p=>["divine","supreme","secret"].includes(p.rarity)).length})`,context);
+  assert.equal(info.count,51);
+  assert.equal(new Set(info.ids).size,51);
+  assert.deepEqual(Array.from(info.tiers),["common","uncommon","rare","epic","legendary","mythic","celestial","divine","supreme","secret","legends"]);
+  assert.equal(info.higher,15);
+});
+
+test("Pet equipado de duplicação aumenta chance da colheita dupla manual",()=>{
+  const chance=vm.runInContext(`(()=>{const definition=window.__testPets.PETS.find(p=>p.id==="twin_rabbit");S.pets=[{id:"pet-twin",kind:definition.id,level:1}];S.equippedPets=["pet-twin"];return window.GAG_PET_EXTRA_HARVEST_CHANCE();})()`,context);
+  assert.ok(chance>0 && chance<=.38);
+});
+
+test("Pet de duplicação entrega duas frutas na colheita manual",()=>{
+  vm.runInContext(`role="solo";S.upgrades.harvest=0;S.skills.gardener=0;S.activeBiome="garden";S.pets=[{id:"pet-twin-harvest",kind:"twin_rabbit",level:1}];S.equippedPets=["pet-twin-harvest"];S.items={};S.stats.harvested=0;S.disc={};F=newFarm(3,3);ownFarm=F;F.t[0]=Object.assign(mkTile(),{crop:"carrot",stage:3,prog:CROPS.carrot.grow,grow:CROPS.carrot.grow,mut:"normal",soil:0});`,context);
+  const oldRandom=context.Math.random;
+  context.Math.random=()=>0;
+  try { vm.runInContext(`window.__testCore.hostApply({t:"harvest",i:0,from:"host"})`,context); }
+  finally { context.Math.random=oldRandom; }
+  const total=vm.runInContext('Object.values(S.items).reduce((sum,n)=>sum+n,0)',context);
+  assert.equal(total,2);
+});
+
+test("Encomenda pode ser recusada sem penalidade",()=>{
+  vm.runInContext(`role="solo";S.orders=[{id:"decline-test",who:"Cliente de teste",need:{carrot:1}}];S.stats.ordersDeclined=0;actions.declineOrder({id:"decline-test"});`,context);
+  assert.equal(vm.runInContext('S.orders.some(o=>o.id==="decline-test")',context),false);
+  assert.equal(vm.runInContext('S.stats.ordersDeclined',context),1);
 });
 
 test("Novo jogo: Cancelar preserva save; confirmar apaga só o save e mantém preferências",()=>{
@@ -585,7 +615,7 @@ test("Handshake do host recebe cliente e aprova pedido pela conexão de sala sim
   peer.handlers.open("gag-ABCD");
   const conn={peer:"cliente-integracao",open:false,handlers:{},sent:[],on(name,fn){this.handlers[name]=fn;},send(message){this.sent.push(message);},close(){this.open=false;this.handlers.close?.();}};
   peer.handlers.connection(conn);conn.open=true;conn.handlers.open();
-  conn.handlers.data({t:"hello",name:"ClienteTeste",version:15.0});
+  conn.handlers.data({t:"hello",name:"ClienteTeste",version:16.0});
   assert.equal(vm.runInContext('players["cliente-integracao"].name',context),"ClienteTeste");
   assert.ok(conn.sent.some(message=>message.t==="farm"));
   conn.handlers.data({t:"roomCommand",action:"transactionRequest",payload:{kind:"buy",requestId:"handshake-buy-001",items:[{cropId:"carrot",qty:5}]}});

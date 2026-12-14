@@ -799,6 +799,7 @@
         case "upgrade": {const k=String(p.which||"");if(!["speed","bonus",...Object.keys(EXTRA_UPGRADES)].includes(k)){fail("Melhoria inválida.");return;}if(!buyUpgrade(k)){fail("Saldo insuficiente ou melhoria no máximo.");return;}break;}
         case "expand": doExpand();break;
         case "deliver": {const before=S.stats.orders;deliver(String(p.id||""));if(S.stats.orders===before){fail("Não foi possível entregar: confira se todas as frutas estão no inventário.");return;}break;}
+        case "declineOrder": if(!declineOrder(String(p.id||""))){fail("Essa encomenda não existe mais.");return;}break;
         case "buyOrder": if(!buyOrderMissing(String(p.id||""))){fail("A compra da encomenda não foi concluída. Confira saldo e itens disponíveis.");return;}break;
         case "egg": buyEgg(EGG_TIERS.includes(p.tier)?p.tier:"common");break;
         case "biome": unlockBiome(String(p.id||""));break;
@@ -843,6 +844,9 @@
   openPack=function(){if(role==="client")return sendRoomCommand("pack");const r=openPackBeforeCoop();if(role==="host")publishSharedState();return r;};
   const deliverBeforeCoop=deliver;
   deliver=function(id){if(role==="client")return sendRoomCommand("deliver",{id});const before=S.stats.orders,r=deliverBeforeCoop(id);if(role==="host"&&S.stats.orders!==before)publishSharedState();return r;};
+  const declineOrderBeforeCoop=declineOrder;
+  declineOrder=function(id){if(role==="client")return sendRoomCommand("declineOrder",{id});const before=S.orders.length,r=declineOrderBeforeCoop(id);if(role==="host"&&S.orders.length!==before)publishSharedState();return r;};
+  actions.declineOrder=d=>declineOrder(String(d.id||""));
   const buyOrderBeforeCoop=buyOrderMissing;
   buyOrderMissing=function(id){if(role==="client")return sendRoomCommand("buyOrder",{id});const r=buyOrderBeforeCoop(id);if(role==="host"&&r)publishSharedState();return r;};
   const buyEggBeforeCoop=buyEgg;
@@ -1039,7 +1043,7 @@
     {id:"chrono_fox",name:"Raposa do Tempo",emoji:"🦊",rarity:"secret",ability:"Acelera uma planta em grande proporção.",type:"burst"},
     {id:"genesis_butterfly",name:"Borboleta Gênesis",emoji:"🦋",rarity:"secret",ability:"Encontra sementes de raridade alta liberadas.",type:"seed"}
   ];
-  const PET_TIERS=["common","uncommon","rare","epic","legendary","mythic","celestial"];
+  const PET_TIERS=["common","uncommon","rare","epic","legendary","mythic","celestial","divine","supreme","secret"];
   const PET_CATALOG_TIERS=[...PET_TIERS,"legends"];
   const EXTRA_PETS=[
     {id:"hedgehog",name:"Ouriço",emoji:"🦔",ability:"Encontra sementes pequenas na horta.",type:"seed"},
@@ -1049,25 +1053,59 @@
     {id:"tiger",name:"Tigre",emoji:"🐯",ability:"Ajuda a colher automaticamente frutas prontas.",type:"harvest"}
   ];
   const PET_POOL=[...PETS_V13,...EXTRA_PETS];
-  // Sete ovos normais com cinco pets cada; o ovo Legends contém somente Orelha.
-  PET_POOL.forEach((pet,index)=>{pet.rarity=PET_TIERS[Math.min(PET_TIERS.length-1,Math.floor(index/5))];});
-  PETS.splice(0,PETS.length,...PET_POOL);
+  // Os 35 pets originais formam sete grupos de cinco; os três novos grupos
+  // completam as raridades Divina, Suprema e Secreta com cinco pets cada.
+  PET_POOL.forEach((pet,index)=>{pet.rarity=PET_TIERS[Math.min(6,Math.floor(index/5))];});
+  const HIGHER_PETS=[
+    {id:"divine_harvester",name:"Coelho Solar",emoji:"🐇",rarity:"divine",ability:"Colhe automaticamente uma fruta madura.",type:"harvest"},
+    {id:"golden_owl",name:"Coruja Dourada",emoji:"🦉",rarity:"divine",ability:"Concede experiência extra ao jogador.",type:"xp"},
+    {id:"prism_fox",name:"Raposa Prisma",emoji:"🦊",rarity:"divine",ability:"Aumenta a chance de colher duas frutas no mesmo canteiro.",type:"double"},
+    {id:"celestial_moth",name:"Mariposa Celestial",emoji:"🦋",rarity:"divine",ability:"Ajuda plantas a receber mutações especiais.",type:"mutation"},
+    {id:"sky_whale",name:"Baleia das Nuvens",emoji:"🐳",rarity:"divine",ability:"Acelera várias plantas gradualmente.",type:"grow"},
+    {id:"supreme_dragon",name:"Dragão Supremo",emoji:"🐉",rarity:"supreme",ability:"Reduz uma grande parte do tempo restante de uma planta.",type:"burst"},
+    {id:"royal_bee",name:"Abelha Real",emoji:"🐝",rarity:"supreme",ability:"Acelera o crescimento da fazenda.",type:"grow"},
+    {id:"fortune_raccoon",name:"Guaxinim da Fortuna",emoji:"🦝",rarity:"supreme",ability:"Encontra sementes de raridades já liberadas.",type:"seed"},
+    {id:"twin_rabbit",name:"Coelho Gêmeo",emoji:"🐰",rarity:"supreme",ability:"Tem grande chance de duplicar a colheita manual.",type:"double"},
+    {id:"guardian_stag",name:"Cervo Guardião",emoji:"🦌",rarity:"supreme",ability:"Recolhe automaticamente frutas prontas.",type:"harvest"},
+    {id:"void_lynx",name:"Lince do Vazio",emoji:"🐈‍⬛",rarity:"secret",ability:"Aumenta bastante a chance de receber uma segunda fruta ao colher.",type:"double"},
+    {id:"genesis_butterfly_secret",name:"Borboleta Gênesis",emoji:"🦋",rarity:"secret",ability:"Provoca mutações especiais em plantas em crescimento.",type:"mutation"},
+    {id:"time_owl",name:"Coruja do Tempo",emoji:"🦉",rarity:"secret",ability:"Acelera drasticamente uma planta escolhida pelo acaso.",type:"burst"},
+    {id:"ancient_tortoise",name:"Tartaruga Ancestral",emoji:"🐢",rarity:"secret",ability:"Acelera o crescimento de plantas de forma constante.",type:"grow"},
+    {id:"shadow_wolf",name:"Lobo das Sombras",emoji:"🐺",rarity:"secret",ability:"Colhe automaticamente e recolhe frutas maduras.",type:"harvest"}
+  ];
+  // IDs históricos duplicados são removidos mantendo a primeira definição.
+  const uniquePetMap=new Map([...PET_POOL,...HIGHER_PETS].map(pet=>[pet.id,pet]));
+  PETS.splice(0,PETS.length,...uniquePetMap.values());
   RAR.legends=["Legends","#ff6a00"];rarityRank.legends=11;
   const EGG_TIERS=[...PET_TIERS,"legends"];
   const EGG_INFO={
     common:{cost:875,level:1,rebirth:0},uncommon:{cost:5625,level:10,rebirth:0},rare:{cost:22500,level:20,rebirth:0},
     epic:{cost:106250,level:30,rebirth:1},legendary:{cost:437500,level:40,rebirth:2},mythic:{cost:1562500,level:50,rebirth:3},
-    celestial:{cost:6250000,level:52,rebirth:6},legends:{cost:30000000,level:56,rebirth:9}
+    celestial:{cost:6250000,level:52,rebirth:6},divine:{cost:10000000,level:54,rebirth:7},
+    supreme:{cost:18000000,level:55,rebirth:8},secret:{cost:25000000,level:56,rebirth:9},
+    legends:{cost:30000000,level:56,rebirth:9}
   };
   const EGG_ODDS=Object.fromEntries(PET_TIERS.map((egg,i)=>[egg,PET_TIERS.map((pet,j)=>[pet,j===i?70:j<i?18*Math.pow(.45,i-j):3*Math.pow(.16,j-i)])]));
   EGG_ODDS.legends=[["legends",1]];
-  const ORELHA_CHANCE=[.001,.005,.01,.015,.02,.025,.03];
+  const ORELHA_CHANCE=[.001,.005,.01,.015,.02,.025,.03,.035,.04,.045];
   function petSlots(){return S.level>=50?5:S.level>=35?4:S.level>=25?3:S.level>=15?2:S.level>=5?1:0;}
   function activePets(){return (S.equippedPets||[]).map(id=>S.pets.find(p=>p.id===id)).filter(Boolean);}
+  window.GAG_PET_EXTRA_HARVEST_CHANCE=()=>{
+    const mastery=1+Math.max(0,Number(S.skills?.petmaster)||0)*.05;
+    const total=activePets().reduce((chance,pet)=>{
+      const definition=PETS.find(item=>item.id===pet.kind);
+      if(!definition||!(definition.type==="double"||definition.id==="orelha"))return chance;
+      const rank=Math.max(0,Number(rarityRank[definition.rarity])||0);
+      const level=Math.max(1,Number(pet.level)||1);
+      return chance+(definition.id==="orelha"?.16:.07+rank*.012+Math.min(.08,(level-1)*.003));
+    },0);
+    return Math.min(.38,total*mastery);
+  };
   activePet=function(){return activePets()[0]||null;};
   const orelha=()=>activePets().find(p=>p.kind==="orelha");
   petLevel=function(id){return activePets().filter(p=>p.kind===id).reduce((n,p)=>Math.max(n,p.level||1),orelha()?(orelha().level||1)+2:0);};
   PETS.push({id:"orelha",name:"Cachorro Orelha",emoji:"🐶",rarity:"legends",ability:"Reúne todas as habilidades dos pets, com atributos superiores.",type:"all"});
+  // Orelha também participa do bônus de colheita dupla, além das ações automáticas.
   const petFace=d=>d.id==="orelha"?'<span class="orelha">🐶</span>':d.emoji;
   function eggOrelhaChance(tier){const index=PET_TIERS.indexOf(tier);return index>=0&&index<ORELHA_CHANCE.length?ORELHA_CHANCE[index]:0;}
   hatchEgg=function(){
@@ -1104,7 +1142,7 @@
     const list=S.pets.map(p=>{const d=PETS.find(x=>x.id===p.kind)||PETS[0];return `<div class="item"><span>${petFace(d)} <b>${esc(p.name)}</b> · Nv ${p.level||1}<br><small>${RAR[d.rarity][0]} · ${esc(d.ability)} · XP ${p.xp||0}/${100*Math.max(1,p.level||1)}</small></span><button class="small" data-a="petEquip" data-id="${esc(p.id)}">${active.has(p.id)?"Desequipar":"Equipar"}</button></div>`;}).join("");
     const egg=S.petEgg?`<div class="item"><span>🥚 Incubando ${esc(RAR[S.petEgg.tier]?.[0]||S.petEgg.tier)}<br><small>${Math.max(0,Math.ceil((S.petEgg.hatchAt-Date.now())/1000))}s</small></span>⏳</div>`:"";
     const catalog=PET_CATALOG_TIERS.map(t=>{const group=PETS.filter(p=>p.rarity===t);return `<details class="pet-catalog-group"><summary>${RAR[t][0]} · ${group.length} companheiros · ${group.filter(p=>(S.petDiscoveries||[]).includes(p.id)).length} descobertos</summary><div class="pet-catalog-grid">${group.map(p=>`<div class="pet-catalog-card"><span class="pet-catalog-emoji">${petFace(p)}</span><b>${(S.petDiscoveries||[]).includes(p.id)?esc(p.name):"???"}</b><small>${RAR[t][0]}</small><small>${(S.petDiscoveries||[]).includes(p.id)?esc(p.ability):"Descubra em ovos desta raridade ou de ovos superiores."}</small></div>`).join("")}</div></details>`;}).join("");
-    $("tab-pets").innerHTML=`<h3>🐾 Companheiros</h3><p class="hint">36 pets em 8 categorias de ovos. O Cachorro Orelha possui todas as habilidades e um pouco mais de poder. Slots: Nv 5=1 · Nv 15=2 · Nv 25=3 · Nv 35=4 · Nv 50=5. Equipados ${active.size}/${petSlots()}.</p><h4>🥚 Ovos disponíveis</h4>${eggs}${egg}<h4>Seus pets (${S.pets.length})</h4>${list||"<p>Você ainda não tem pets. Abra um ovo para descobrir seu primeiro companheiro.</p>"}<h4>📚 Catálogo de companheiros (${PETS.length})</h4>${catalog}`;
+    $("tab-pets").innerHTML=`<h3>🐾 Companheiros</h3><p class="hint">${PETS.length} pets em ${EGG_TIERS.length} categorias de ovos. São 10 raridades de companheiros e o ovo Legends. O Cachorro Orelha possui todas as habilidades e um pouco mais de poder. Slots: Nv 5=1 · Nv 15=2 · Nv 25=3 · Nv 35=4 · Nv 50=5. Equipados ${active.size}/${petSlots()}.</p><h4>🥚 Ovos disponíveis</h4>${eggs}${egg}<h4>Seus pets (${S.pets.length})</h4>${list||"<p>Você ainda não tem pets. Abra um ovo para descobrir seu primeiro companheiro.</p>"}<h4>📚 Catálogo de companheiros (${PETS.length})</h4>${catalog}`;
   };
   function renderPetBuddies(){const box=$("petBuddy");if(!box)return;box.innerHTML=activePets().map((p,i)=>{const d=PETS.find(x=>x.id===p.kind)||PETS[0];return `<span class="pet-sprite pet-r-${d.rarity}" style="--pet-index:${i}">${petFace(d)}</span>`;}).join("");box.classList.toggle("hidden",!activePets().length);}
   function animatePetToTile(pet,index,kind="collect"){
@@ -1123,7 +1161,7 @@
     ],{duration:1050,easing:"cubic-bezier(.2,.72,.25,1)"});
     animation.onfinish=()=>sprite.remove();
   }
-  let nextPetAction=Date.now()+10000;function runPetActions(){if(role==="client"||Date.now()<nextPetAction)return;nextPetAction=Date.now()+10000;let changed=false,farmChanged=false;for(const p of activePets()){const d=PETS.find(x=>x.id===p.kind);if(!d)continue;const last=S.petLastActions[p.id]||0;if(Date.now()-last<10000)continue;S.petLastActions[p.id]=Date.now();const petSkillBoost=1+(S.skills?.petmaster||0)*.05;p.xp=(p.xp||0)+Math.round(10*(1+(rarityRank[d.rarity]||0)*.15)*petSkillBoost);changed=true;const need=100*Math.max(1,p.level||1);if(p.xp>=need){p.xp-=need;p.level=(p.level||1)+1;toast(`✨ ${d.name} subiu para o nível ${p.level}!`);changed=true;}for(const type of d.id==="orelha"?["harvest","seed","burst","xp","extra","mutation"]:[d.type])if(type==="harvest"){const i=F.t.findIndex(t=>t.crop&&t.stage===3);if(i>=0){animatePetToTile(p,i,"harvest");const t=F.t[i];addItem(t.crop,t.mut,1);S.stats.harvested++;if(t.mut==="giant")S.stats.giantHarvests=(S.stats.giantHarvests||0)+1;S.disc[t.crop+"|"+t.mut]=1;const retainedSoil=Math.max(0,Math.min(SOIL_TIERS.length-1,Number(t.soil)||0));F.t[i]=Object.assign(mkTile(),{soil:retainedSoil});toast(`${d.emoji} ${p.name} recolheu uma fruta pronta!`);farmChanged=true;changed=true;}}else if(type==="seed"&&Math.random()<Math.min(.18,.025+(rarityRank[d.rarity]||0)*.01+(S.skills?.petmaster||0)*.003)){const pool=eligibleCrops().filter(c=>(rarityRank[c.r]||0)<=(rarityRank[d.rarity]||0));if(pool.length){const tileIndex=F.t.findIndex(t=>!!t.crop);if(tileIndex>=0)animatePetToTile(p,tileIndex,"seed");const c=rnd(pool);S.seeds[c.id]=(S.seeds[c.id]||0)+1;toast(`${d.emoji} ${p.name} encontrou ${c.n}!`);changed=true;}}else if(type==="grow"||type==="burst"){const eligible=F.t.map((t,i)=>({t,i})).filter(x=>x.t.crop&&x.t.stage<3);if(eligible.length){const {t,i}=rnd(eligible);animatePetToTile(p,i,"grow");const remain=Math.max(0,t.grow-t.prog),levelBonus=(1+Math.max(0,(p.level||1)-1)*.04)*petSkillBoost*(d.id==="orelha"?1.15:1),portion=type==="burst"?Math.min(.70,.30+(rarityRank[d.rarity]||0)*.045):Math.min(0.12+(rarityRank[d.rarity]||0)*.012,3000/Math.max(1,t.grow));t.prog=Math.min(t.grow,t.prog+Math.max(3000,remain*portion)*levelBonus);if(t.prog>=t.grow){t.stage=3;t.rdy=Date.now();}farmChanged=true;changed=true;}}else if(type==="xp"){addXp(5+(rarityRank[d.rarity]||0)*2);changed=true;}else if(type==="extra"){const i=F.t.findIndex(t=>t.crop&&t.stage===3);if(i>=0&&Math.random()<Math.min(.55,.12+(rarityRank[d.rarity]||0)*.04+(S.skills?.petmaster||0)*.01)){animatePetToTile(p,i,"extra");const t=F.t[i];addItem(t.crop,t.mut,1);toast(`${d.emoji} ${p.name} encontrou uma fruta extra!`);changed=true;}}else if(type==="mutation"){const i=F.t.findIndex(t=>t.crop&&t.stage<3&&t.mut==="normal");if(i>=0&&Math.random()<Math.min(.48,.08+(rarityRank[d.rarity]||0)*.038+(S.skills?.petmaster||0)*.008)){animatePetToTile(p,i,"mutation");F.t[i].mut=rollMut(i);toast(`${d.emoji} ${p.name} ajudou uma planta a sofrer mutação!`);farmChanged=true;changed=true;}}}if(farmChanged){renderFarm();broadcastFarm();}if(changed){updateUI();save();}}
+  let nextPetAction=Date.now()+10000;function runPetActions(){if(role==="client"||Date.now()<nextPetAction)return;nextPetAction=Date.now()+10000;let changed=false,farmChanged=false;for(const p of activePets()){const d=PETS.find(x=>x.id===p.kind);if(!d)continue;const last=S.petLastActions[p.id]||0;if(Date.now()-last<10000)continue;S.petLastActions[p.id]=Date.now();const petSkillBoost=1+(S.skills?.petmaster||0)*.05;p.xp=(p.xp||0)+Math.round(10*(1+(rarityRank[d.rarity]||0)*.15)*petSkillBoost);changed=true;const need=100*Math.max(1,p.level||1);if(p.xp>=need){p.xp-=need;p.level=(p.level||1)+1;toast(`✨ ${d.name} subiu para o nível ${p.level}!`);changed=true;}for(const type of d.id==="orelha"?["harvest","seed","burst","xp","extra","mutation","double"]:[d.type])if(type==="harvest"){const i=F.t.findIndex(t=>t.crop&&t.stage===3);if(i>=0){animatePetToTile(p,i,"harvest");const t=F.t[i];addItem(t.crop,t.mut,1);S.stats.harvested++;if(t.mut==="giant")S.stats.giantHarvests=(S.stats.giantHarvests||0)+1;S.disc[t.crop+"|"+t.mut]=1;const retainedSoil=Math.max(0,Math.min(SOIL_TIERS.length-1,Number(t.soil)||0));F.t[i]=Object.assign(mkTile(),{soil:retainedSoil});toast(`${d.emoji} ${p.name} recolheu uma fruta pronta!`);farmChanged=true;changed=true;}}else if(type==="seed"&&Math.random()<Math.min(.18,.025+(rarityRank[d.rarity]||0)*.01+(S.skills?.petmaster||0)*.003)){const pool=eligibleCrops().filter(c=>(rarityRank[c.r]||0)<=(rarityRank[d.rarity]||0));if(pool.length){const tileIndex=F.t.findIndex(t=>!!t.crop);if(tileIndex>=0)animatePetToTile(p,tileIndex,"seed");const c=rnd(pool);S.seeds[c.id]=(S.seeds[c.id]||0)+1;toast(`${d.emoji} ${p.name} encontrou ${c.n}!`);changed=true;}}else if(type==="grow"||type==="burst"){const eligible=F.t.map((t,i)=>({t,i})).filter(x=>x.t.crop&&x.t.stage<3);if(eligible.length){const {t,i}=rnd(eligible);animatePetToTile(p,i,"grow");const remain=Math.max(0,t.grow-t.prog),levelBonus=(1+Math.max(0,(p.level||1)-1)*.04)*petSkillBoost*(d.id==="orelha"?1.15:1),portion=type==="burst"?Math.min(.70,.30+(rarityRank[d.rarity]||0)*.045):Math.min(0.12+(rarityRank[d.rarity]||0)*.012,3000/Math.max(1,t.grow));t.prog=Math.min(t.grow,t.prog+Math.max(3000,remain*portion)*levelBonus);if(t.prog>=t.grow){t.stage=3;t.rdy=Date.now();}farmChanged=true;changed=true;}}else if(type==="xp"){addXp(5+(rarityRank[d.rarity]||0)*2);changed=true;}else if(type==="extra"){const i=F.t.findIndex(t=>t.crop&&t.stage===3);if(i>=0&&Math.random()<Math.min(.55,.12+(rarityRank[d.rarity]||0)*.04+(S.skills?.petmaster||0)*.01)){animatePetToTile(p,i,"extra");const t=F.t[i];addItem(t.crop,t.mut,1);toast(`${d.emoji} ${p.name} encontrou uma fruta extra!`);changed=true;}}else if(type==="mutation"){const i=F.t.findIndex(t=>t.crop&&t.stage<3&&t.mut==="normal");if(i>=0&&Math.random()<Math.min(.48,.08+(rarityRank[d.rarity]||0)*.038+(S.skills?.petmaster||0)*.008)){animatePetToTile(p,i,"mutation");F.t[i].mut=rollMut(i);toast(`${d.emoji} ${p.name} ajudou uma planta a sofrer mutação!`);farmChanged=true;changed=true;}}}if(farmChanged){renderFarm();broadcastFarm();}if(changed){updateUI();save();}}
   setInterval(runPetActions,5000);
   // ===== Pacotes de vendedor e atualização de coleções =====
   actions.vendorBuy=actions.vendorBuy||(()=>{});actions.evilDeal=actions.evilDeal||(()=>{});
@@ -1156,7 +1194,7 @@
     ["🧺 Colheita","Quando a planta estiver madura, selecione o canteiro e pressione ESPAÇO. O botão Pegar tudo recolhe todas as plantas prontas da fazenda."],
     ["🛍️ Loja e quantidades","A Loja é organizada por raridade e preço. Os botões x1, x5, x10, x15 e x25 mostram a quantidade e o custo total sem se sobrepor."],
     ["🎒 Mochila","As frutas colhidas ficam na mochila. Na fazenda cooperativa, somente o host pode vender; os demais jogadores podem colher e guardar frutas normalmente."],
-    ["📦 Encomendas","As encomendas pagam mais que a venda direta. Comprar faltantes considera frutas, sementes e plantas que já estão na horta."],
+    ["📦 Encomendas","As encomendas pagam mais que a venda direta. Você pode entregar, comprar apenas o que falta ou recusar uma encomenda sem penalidade. As encomendas não expiram por tempo."],
     ["🧭 Missões","Missões diárias e semanais oferecem objetivos e recompensas. A experiência foi reequilibrada para a progressão ser gradual."],
     ["🗺️ Biomas","Os biomas aparecem em ordem crescente de nível e custo. Para desbloquear um, você precisa cumprir os dois requisitos exibidos."],
     ["🌦️ Clima e eventos","Climas e eventos alteram crescimento, mutações e valores. O cronômetro do topo informa quando acontece a próxima mudança."],
