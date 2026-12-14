@@ -1,8 +1,8 @@
 {
   "name": "grow-a-garden-2d",
-  "version": "16.1.0",
+  "version": "16.2.0",
   "private": true,
-  "description": "Grow a Garden 2D SUPREMA v16.1 — Pixel Art, pets, encomendas e progressão.",
+  "description": "Grow a Garden 2D SUPREMA v16.2 — números e quantidades legíveis, pixel art, pets e progressão.",
   "scripts": {
     "test": "node tests/verify-project.js && node tests/runtime-smoke.js",
     "test:structure": "node tests/verify-project.js",

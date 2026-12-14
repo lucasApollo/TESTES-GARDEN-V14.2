@@ -1,4 +1,4 @@
-# Grow a Garden 2D — SUPREMA v16.1
+# Grow a Garden 2D — SUPREMA v16.2
 
 Jogo de fazenda em navegador, com visual cartoon/pixel-art, progressão por níveis, biomas, mutações, pets, encomendas, saves nomeados e salas cooperativas.
 
@@ -63,4 +63,4 @@ O jogo reconhece links de Spotify, Deezer, YouTube/YouTube Music e eSound. A rep
 
 `npm.cmd test` executa verificações estáticas e simulações de lógica em Node.js. Isso cobre sintaxe, CSS, IDs, recursos locais, catálogo de sprites, progressão, pets, encomendas, saves e comandos simulados de sala. Não substitui um teste visual completo em navegador, nem teste PeerJS real entre computadores/rede móvel. Esses testes reais ainda precisam ser executados no ambiente de publicação.
 
-Consulte `CHANGELOG-v16.1.md` e `RELATORIO-TESTES-v16.1.md`.
+Consulte `CHANGELOG-v16.2.md` e `RELATORIO-TESTES-v16.2.md`.

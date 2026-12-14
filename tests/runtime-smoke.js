@@ -109,7 +109,7 @@ test("Transferência de host promove o participante escolhido e reabre o mesmo c
 });
 
 test("Inicialização do jogo no DOM simulado",()=>{
-  assert.equal(vm.runInContext("VER",context),16.1);
+  assert.equal(vm.runInContext("VER",context),16.2);
   assert.ok(vm.runInContext("S && F && Array.isArray(F.t)",context));
   assert.ok(vm.runInContext("typeof actions.tab === 'function'",context));
   assert.ok(vm.runInContext("typeof clickTile === 'function'",context));
@@ -124,6 +124,19 @@ test("Renderização das abas principais e sistemas adicionais",()=>{
   assert.match(html,/id="tab-mp"[\s\S]*?Multiplayer cooperativo/);
   assert.match(html,/id="tab-cfg"[\s\S]*?Exportar progresso/);
 });
+
+test("Quantidades da loja, mochila e barra de sementes são renderizadas em badges legíveis",()=>{
+  vm.runInContext('S.coins=100000000;S.seeds.carrot=123;S.items["carrot|normal|1.00"]=456;actions.tab({tab:"shop"})',context);
+  const shop=get("tab-shop").innerHTML;
+  assert.match(shop,/buy-quantity-label[^>]*>×1/);
+  assert.match(shop,/buy-price-lines/);
+  assert.match(get("seedBar").innerHTML,/seed-count-badge[^>]*>×123/);
+  vm.runInContext('actions.tab({tab:"bag"})',context);
+  const bag=get("tab-bag").innerHTML;
+  assert.match(bag,/quantity-badge[^>]*>×456/);
+  assert.match(bag,/quantity-badge[^>]*>×123/);
+});
+
 
 test("Bloqueio de sementes acima do nível/rebirth",()=>{
   const allowed=vm.runInContext('cropUnlocked(CROPS.carrot)',context);
@@ -509,8 +522,8 @@ test("Tabela XP: cenoura 1+3, batata 2+5, teto 3.000 e taxa até 3×",()=>{
   assert.equal(result.max,3000);
   assert.ok(result.maxRate<=result.carrot.rate*3+0.001,`XP/sec máximo ${result.maxRate}, cenoura ${result.carrot.rate}`);
   assert.ok(Math.max(...result.table.map(x=>x.grow))<=1500);
-  fs.writeFileSync(path.join(root,"TABELA-XP-v16.1.json"),JSON.stringify(result.table,null,2));
-  fs.writeFileSync(path.join(root,"TABELA-XP-v16.1.md"),"# Tabela de XP — Grow a Garden 2D v16.1\n\nXP por plantar + colher; taxa é XP total dividido pelo tempo de crescimento.\n\n| Planta | Tempo (s) | Plantar | Colher | Total | XP/s |\n|---|---:|---:|---:|---:|---:|\n"+result.table.map(x=>`| ${x.name.replace(/\|/g,"/")} | ${x.grow} | ${x.plant} | ${x.harvest} | ${x.total} | ${x.rate} |`).join("\n")+"\n");
+  fs.writeFileSync(path.join(root,"TABELA-XP-v16.2.json"),JSON.stringify(result.table,null,2));
+  fs.writeFileSync(path.join(root,"TABELA-XP-v16.2.md"),"# Tabela de XP — Grow a Garden 2D v16.2\n\nXP por plantar + colher; taxa é XP total dividido pelo tempo de crescimento.\n\n| Planta | Tempo (s) | Plantar | Colher | Total | XP/s |\n|---|---:|---:|---:|---:|---:|\n"+result.table.map(x=>`| ${x.name.replace(/\|/g,"/")} | ${x.grow} | ${x.plant} | ${x.harvest} | ${x.total} | ${x.rate} |`).join("\n")+"\n");
 });
 
 test("Há pelo menos 10 missões diárias e exatamente 70 semanais mais difíceis",()=>{
@@ -615,7 +628,7 @@ test("Handshake do host recebe cliente e aprova pedido pela conexão de sala sim
   peer.handlers.open("gag-ABCD");
   const conn={peer:"cliente-integracao",open:false,handlers:{},sent:[],on(name,fn){this.handlers[name]=fn;},send(message){this.sent.push(message);},close(){this.open=false;this.handlers.close?.();}};
   peer.handlers.connection(conn);conn.open=true;conn.handlers.open();
-  conn.handlers.data({t:"hello",name:"ClienteTeste",version:16.1});
+  conn.handlers.data({t:"hello",name:"ClienteTeste",version:16.2});
   assert.equal(vm.runInContext('players["cliente-integracao"].name',context),"ClienteTeste");
   assert.ok(conn.sent.some(message=>message.t==="farm"));
   conn.handlers.data({t:"roomCommand",action:"transactionRequest",payload:{kind:"buy",requestId:"handshake-buy-001",items:[{cropId:"carrot",qty:5}]}});

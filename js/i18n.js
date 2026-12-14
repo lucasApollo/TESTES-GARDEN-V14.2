@@ -1,4 +1,4 @@
-/* Localization layer — SUPREMA v16.1. Applies to static and dynamically rendered interface text. */
+/* Localization layer — SUPREMA v16.2. Applies to static and dynamically rendered interface text. */
 (() => {
   "use strict";
   const STORAGE_KEY = "gag-language-v16";

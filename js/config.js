@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   window.GAG_CONFIG = Object.freeze({
-    VERSION: 16.1,
+    VERSION: 16.2,
     SAVE_KEY: "gag-save",
     PREFS_KEY: "gag-prefs-v16.0",
     MAX_LEVEL: 56,
